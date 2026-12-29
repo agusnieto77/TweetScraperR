@@ -47,7 +47,7 @@ getTweetsHistoricalAPI(
   until = NULL,
   n_per_window = 900,
   db = NULL,
-  dir = getwd(),
+  dir = NULL,
   save = FALSE
 )
 ```
@@ -84,7 +84,7 @@ getTweetsHistoricalAPI(
 - dir:
 
   Directorio donde se crea la base cuando `save = TRUE` y no se pasa
-  `db`. Por defecto el de trabajo.
+  `db`. Obligatorio para guardar.
 
 - save:
 
@@ -102,11 +102,21 @@ Al reanudar incluye lo descargado en las corridas anteriores.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-tw <- getTweetsHistoricalAPI("milei", since = "2026-10-20", until = "2026-10-21",
-                             save = TRUE)
-# Si se corto: reanudar con la base que creo
-tw <- getTweetsHistoricalAPI("milei", db = "api_historical_milei_2026_10_21_22_43_04.sqlite")
-} # }
+# \donttest{
+# Requiere el motor configurado y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(TweetScraperR.data_dir = carpeta)
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    db <- file.path(carpeta, "historico.sqlite")
+    tw <- getTweetsHistoricalAPI("#RStats", since = "2026-10-20",
+                                 until = "2026-10-21", db = db)
+    # Para reanudar, usá la misma base.
+    tw <- getTweetsHistoricalAPI("#RStats", db = db)
+  })
+}
+# }
 ```

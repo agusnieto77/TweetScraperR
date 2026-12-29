@@ -3,7 +3,9 @@
 Lista las cuentas importadas con
 [`importSessionX()`](https://agusnieto77.github.io/TweetScraperR/reference/importSessionX.md),
 si estan activas, en pausa (y hasta cuando) por endpoint, y cuantas
-respuestas aportaron.
+respuestas aportaron. Primero configura `TweetScraperR.data_dir` como en
+[`importSessionX()`](https://agusnieto77.github.io/TweetScraperR/reference/importSessionX.md).
+Consultar un pool vacio no crea una base de datos en disco.
 
 ## Usage
 
@@ -23,7 +25,14 @@ proxy, error.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-accountsX()
-} # }
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    accountsX()
+  })
+}
+#> # A tibble: 0 × 9
+#> # ℹ 9 variables: cuenta <chr>, usuario_x <chr>, activa <lgl>, pausas <chr>,
+#> #   requests <int>, requests_por_endpoint <chr>, ultimo_uso <dttm>,
+#> #   proxy <chr>, error <chr>
 ```

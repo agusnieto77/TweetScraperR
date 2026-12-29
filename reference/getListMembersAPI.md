@@ -9,7 +9,7 @@ GraphQL interna de X** (ListMembers). Requiere una sesion importada con
 ## Usage
 
 ``` r
-getListMembersAPI(list_id, n_users = 100, dir = getwd(), save = FALSE)
+getListMembersAPI(list_id, n_users = 100, dir = NULL, save = FALSE)
 ```
 
 ## Arguments
@@ -24,7 +24,7 @@ getListMembersAPI(list_id, n_users = 100, dir = getwd(), save = FALSE)
 
 - dir:
 
-  Directorio de destino del RDS. Por defecto el de trabajo.
+  Directorio de destino del RDS. Obligatorio para guardar.
 
 - save:
 
@@ -39,8 +39,17 @@ Un tibble con una fila por usuarix (mismas columnas que
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getListMembersAPI("53645372")
-} # }
+# \donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getListMembersAPI("53645372")
+  })
+}
+# }
 ```

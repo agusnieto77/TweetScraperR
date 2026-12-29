@@ -39,13 +39,20 @@ Un objeto ggplot con el gráfico de barras.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-df <- data.frame(emoticones = I(list(
+df <- tibble::tibble(emoticones = list(
   c("\U0001F60A", "\U0001F602", "\U0001F602"),
-  c("\U0001F60A"),
-  c("\U0001F602", "\U0001F60D"),
+  c("\U0001F60A", "\U0001F60D"),
   character(0)
-)))
-plotEmojisPNG(df)
-} # }
+))
+if (requireNamespace("ggimage", quietly = TRUE)) {
+  # Las imágenes se descargan al mostrar el gráfico.
+  grafico <- plotEmojisPNG(df)
+  grafico$data
+}
+#> # A tibble: 3 × 3
+#>   emoji     n emoji_url                                     
+#>   <chr> <int> <chr>                                         
+#> 1 😂        2 https://abs.twimg.com/emoji/v2/72x72/1f602.png
+#> 2 😊        2 https://abs.twimg.com/emoji/v2/72x72/1f60a.png
+#> 3 😍        1 https://abs.twimg.com/emoji/v2/72x72/1f60d.png
 ```

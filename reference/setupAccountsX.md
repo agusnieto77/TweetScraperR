@@ -39,7 +39,10 @@ ventana **sin cerrar sesion**: cerrar sesion invalida el `auth_token`.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-setupAccountsX()
-} # }
+if (interactive() && requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    setupAccountsX(validate = FALSE)
+  })
+}
 ```

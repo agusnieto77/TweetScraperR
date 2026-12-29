@@ -41,8 +41,15 @@ si `validate` es TRUE, o los nombres de las cuentas si no.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-setProxyX("cuenta2", "http://usuario:clave@gate.proveedor.com:10000")
-setProxyX("cuenta2", NULL)   # quitarlo
-} # }
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+    setProxyX("cuenta2", "http://proxy.example.org:8080", validate = FALSE)
+    setProxyX("cuenta2", NULL, validate = FALSE)
+  })
+}
+#> Sesión importada en la cuenta "cuenta2" del pool.
+#> Proxy asignado a "cuenta2".
+#> Proxy quitado de "cuenta2".
 ```

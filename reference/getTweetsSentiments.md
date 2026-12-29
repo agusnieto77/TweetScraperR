@@ -15,7 +15,7 @@ getTweetsSentiments(
   tweets,
   api_key = Sys.getenv("OPENAI_API_KEY"),
   model = "gpt-4o-mini",
-  dir = getwd(),
+  dir = NULL,
   save = FALSE
 )
 ```
@@ -39,8 +39,8 @@ getTweetsSentiments(
 - dir:
 
   Una cadena de caracteres que especifica el directorio donde se guardan
-  los archivos RDS con los resultados cuando `save = TRUE`. Por defecto
-  es el directorio de trabajo actual.
+  los archivos RDS con los resultados cuando `save = TRUE`. Obligatorio
+  para guardar.
 
 - save:
 
@@ -86,12 +86,12 @@ datos al trabajar con contenido de terceros o datos personales.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-tweets <- c(
-  "¡Qué día tan maravilloso! \U0001f60a",
-  "Odio este producto, nunca lo compren. \U0001f620"
-)
-resultados <- getTweetsSentiments(tweets)
-print(resultados)
-} # }
+# \donttest{
+# Este ejemplo envía texto a OpenAI y puede generar un cargo.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("OPENAI_API_KEY"))) {
+  tweets <- c("¡Qué día tan maravilloso!", "Odio este producto.")
+  resultados <- getTweetsSentiments(tweets)
+}
+# }
 ```

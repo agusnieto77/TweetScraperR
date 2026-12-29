@@ -24,7 +24,12 @@ Invisiblemente, la cantidad de cuentas reactivadas.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-reactivateAccountX("cuenta2")
-} # }
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+    reactivateAccountX("cuenta2")
+  })
+}
+#> Sesión importada en la cuenta "cuenta2" del pool.
 ```

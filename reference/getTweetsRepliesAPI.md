@@ -10,7 +10,7 @@ Requiere una sesion importada con
 ## Usage
 
 ``` r
-getTweetsRepliesAPI(url, n_tweets = 40, dir = getwd(), save = FALSE)
+getTweetsRepliesAPI(url, n_tweets = 40, dir = NULL, save = FALSE)
 ```
 
 ## Arguments
@@ -26,7 +26,7 @@ getTweetsRepliesAPI(url, n_tweets = 40, dir = getwd(), save = FALSE)
 
 - dir:
 
-  Directorio de destino del RDS. Por defecto el de trabajo.
+  Directorio de destino del RDS. Obligatorio para guardar.
 
 - save:
 
@@ -42,8 +42,17 @@ incluyendo media, hashtags, menciones, etc.).
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getTweetsRepliesAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_tweets = 100)
-} # }
+# \donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getTweetsRepliesAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_tweets = 100)
+  })
+}
+# }
 ```

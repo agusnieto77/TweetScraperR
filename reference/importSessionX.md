@@ -3,10 +3,8 @@
 La via recomendada para autenticarse es iniciar sesion a mano en tu
 navegador habitual y pasarle a esta funcion las cookies `auth_token` y
 `ct0` de tu sesion (las encontras en DevTools -\>
-Application/Almacenamiento -\> Cookies -\> x.com). La sesion queda
-guardada en el pool de cuentas (en
-`tools::R_user_dir("TweetScraperR", "data")`) y todas las funciones de
-recoleccion la reusan sin volver a loguearse.
+Application/Almacenamiento -\> Cookies -\> x.com). Todas las funciones
+de recoleccion reutilizan la sesion.
 
 ## Usage
 
@@ -54,6 +52,12 @@ Invisiblemente, el nombre de la cuenta.
 
 ## Details
 
+Antes de importar cuentas, elegi una carpeta privada con
+`options(TweetScraperR.data_dir = ruta)`. No hay ruta predeterminada.
+Para conservar las cuentas, usa la misma carpeta al volver a abrir R.
+Para una prueba temporal, usa una subcarpeta de
+[`tempdir()`](https://rdrr.io/r/base/tempfile.html).
+
 Importando varias cuentas propias (con distintos `account`) se arma un
 **pool** que distribuye la carga de trabajo entre ellas: cada cuenta
 respeta los limites de uso que X informa por endpoint (p. ej. 50
@@ -65,9 +69,20 @@ cuenta disponible. Ver
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-importSessionX(cookies = "auth_token=...; ct0=...", account = "cuenta2",
-               proxy = "http://usuario:clave@host:8080")
-} # }
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo")
+    importSessionX(cookies = "auth_token=abc; ct0=def", account = "cuenta2")
+    accountsX()
+  })
+}
+#> Sesión importada en la cuenta "default" del pool.
+#> Sesión importada en la cuenta "cuenta2" del pool.
+#> # A tibble: 2 × 9
+#>   cuenta  usuario_x activa pausas requests requests_por_endpoint
+#>   <chr>   <chr>     <lgl>  <chr>     <int> <chr>                
+#> 1 cuenta2 NA        TRUE   NA            0 NA                   
+#> 2 default NA        TRUE   NA            0 NA                   
+#> # ℹ 3 more variables: ultimo_uso <dttm>, proxy <chr>, error <chr>
 ```

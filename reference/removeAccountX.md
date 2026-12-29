@@ -21,7 +21,12 @@ Invisiblemente, la cantidad de cuentas eliminadas.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-removeAccountX("cuenta2")
-} # }
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+    removeAccountX("cuenta2")
+  })
+}
+#> Sesión importada en la cuenta "cuenta2" del pool.
 ```

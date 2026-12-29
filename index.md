@@ -43,9 +43,7 @@ pak::pak("agusnieto77/TweetScraperR")
 ### Requisitos
 
 - **Node.js (\>= 18)**: el motor de recolección está basado en Node.js +
-  Playwright. Se instala una sola vez, explícitamente, con
-  [`installPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/installPlaywrightEngine.md)
-  (ver más abajo).
+  Playwright (ver **Instalación del motor**).
 - **Chrome o Chromium**: navegador basado en Chromium requerido por el
   motor de Playwright.
 - **Cuenta de X/Twitter**: necesaria para las funciones que requieren
@@ -73,17 +71,20 @@ Playwright** (con el plugin de compatibilidad `stealth` de
 `playwright-extra`, para que el navegador automatizado se presente como
 un Chromium de escritorio estándar).
 
-- Necesitás **Node.js (\>= 18)** instalado en tu sistema.
-- Una sola vez, después de instalar el paquete, ejecutá:
+1.  En R, `system.file("node", package = "TweetScraperR")` muestra la
+    carpeta que contiene `package.json` y `tsr-engine.js`.
+2.  Copiá ambos archivos a una carpeta propia fuera de la biblioteca
+    de R. Abrí una terminal allí y ejecutá `npm install` para instalar
+    las dependencias y Chromium.
+3.  En cada sesión de R, indicá la carpeta del motor y una carpeta
+    privada para las cuentas. Para reutilizar un pool anterior, elegí su
+    directorio de datos existente.
 
 ``` r
 
 library(TweetScraperR)
-
-# Instala el motor de Node.js/Playwright (una sola vez)
-installPlaywrightEngine()
-
-# Verifica que el motor esté instalado y operativo
+options(TweetScraperR.engine_dir = ruta_del_motor,
+        TweetScraperR.data_dir = carpeta_privada)
 checkPlaywrightEngine()
 ```
 
@@ -228,14 +229,8 @@ Positron), que la carga sola cuando hablás de X/Twitter o la invocás con
 
 ``` r
 
-# Posit Assistant, para todos tus proyectos
-installAgentSkill()
-
-# También para Claude Code y clientes de .agents/skills, solo en este proyecto
-installAgentSkill(c("posit", "claude", "agents"), scope = "project")
-
-# Tras actualizar el paquete
-installAgentSkill(overwrite = TRUE)
+# Indicá la carpeta de skills de tu asistente.
+installAgentSkill(path = carpeta_de_skills)
 ```
 
 Después, en una conversación nueva del asistente: *“traeme los últimos

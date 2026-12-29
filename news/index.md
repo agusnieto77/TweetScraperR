@@ -1,6 +1,32 @@
 # Changelog
 
-## TweetScraperR (development version)
+## TweetScraperR 0.9.1
+
+- Consultar un pool vacío ya no crea la carpeta ni una base de cuentas.
+  Para guardar sesiones sigue siendo necesario elegir una carpeta
+  privada con `options(TweetScraperR.data_dir = ruta)`.
+- El progreso de Playwright se puede silenciar con
+  [`suppressMessages()`](https://rdrr.io/r/base/message.html) aunque
+  esté activado.
+- Los ejemplos locales usan datos de prueba y carpetas temporales. Los
+  ejemplos que acceden a servicios externos requieren activación
+  explícita.
+- Se actualizó la referencia a ‘twscrape’ en `DESCRIPTION`.
+
+## TweetScraperR 0.9.0
+
+- Los avisos se silencian con
+  [`suppressMessages()`](https://rdrr.io/r/base/message.html). El
+  progreso interactivo se activa con
+  `options(TweetScraperR.progress = TRUE)`.
+
+- Para guardar resultados, indicá `dir` o, para descargas en SQLite,
+  `db`. Para importar cuentas, configurá `TweetScraperR.data_dir`; para
+  instalar la skill, indicá `path`.
+
+- El motor se instala fuera de R. Seguí
+  [`?checkPlaywrightEngine`](https://agusnieto77.github.io/TweetScraperR/reference/checkPlaywrightEngine.md)
+  y configurá `TweetScraperR.engine_dir` antes de recolectar.
 
 - Guardado incremental en SQLite con reanudación para las descargas
   largas (\[getTweetsHistoricalAPI()\], \[getTweetsLiveAPI()\],
@@ -25,6 +51,7 @@
   Estas tres funciones dejan de escribir RDS. Nueva \[readTweetsDB()\]
   para leer una base sin volver a descargar. Diseño revisado en un
   juicio dual (dos modelos, a ciegas) antes de implementarlo.
+
 - Nueva \[getTweetsThreadsAPI()\] (experimental): a partir de tweets ya
   descargados, recupera la conversación completa de cada uno
   (respuestas, respuestas a respuestas, a cualquier profundidad) con una
@@ -32,6 +59,7 @@
   ventanas como la búsqueda histórica. Omite las conversaciones sin
   respuestas, pide cada una una sola vez y sigue los retweets en el
   tweet original.
+
 - Nueva \[getTweetsHistoricalAPI()\] (experimental): descarga completa
   de una búsqueda en un período. Una sola consulta de búsqueda devuelve
   como mucho unos cientos de tweets, así que en períodos densos se
@@ -44,6 +72,7 @@
   Destacados (`Top`) en ventanas fijas de 3 h, que en las pruebas
   devolvió unas diez veces más que Latest (410 contra 37 tweets en un
   día). Aun así es una muestra, no el total, y la función lo avisa.
+
 - Nueva \[getTweetsLiveAPI()\] (experimental): captura en vivo de una
   búsqueda “hacia adelante”. Repite \[getTweetsSearchAPI()\] cada
   `interval` segundos (mínimo 60) durante `duration` y, desde la segunda
@@ -52,6 +81,7 @@
   ronda fallida no corta la captura y Esc / Ctrl+C devuelve lo
   acumulado. Avisa cuando una ronda llega al tope `n_tweets` (posibles
   huecos).
+
 - Nuevo artículo “Parámetros de búsqueda” en el sitio: recorre los
   operadores de X en
   [`getTweetsSearchAPI()`](https://agusnieto77.github.io/TweetScraperR/reference/getTweetsSearchAPI.md)
@@ -59,6 +89,7 @@
   menciones, `conversation_id:`, fechas, franjas horarias, idioma,
   métricas mínimas, tipo de contenido, pestañas) con ejemplos ejecutados
   y verificados contra X.
+
 - [`getTweetsSearchAPI()`](https://agusnieto77.github.io/TweetScraperR/reference/getTweetsSearchAPI.md):
   `since`/`until` con hora vuelven a funcionar. X dejó de devolver
   resultados con `since:YYYY-MM-DD_HH:MM:SS`, así que ahora un instante
@@ -70,6 +101,7 @@
   corría tres horas (`since = until = "2026-10-19"` traía tweets del
   20/10 hasta las 02:59 UTC). Una fecha inválida ahora da error en vez
   de una búsqueda vacía.
+
 - \[getTweetsHistoricalAPI()\] y \[getTweetsThreadsAPI()\]: los mensajes
   de una consulta fallida o incompleta indican el intento
   (`intento 2/3`), y cuando un reintento trae datos se avisa con
@@ -224,8 +256,7 @@ Modelo portado de [twscrape](https://github.com/vladkens/twscrape)
 - El `tsr-engine.js` del cache del motor se actualiza solo cuando cambia
   el del paquete. Si también cambiaron sus dependencias de npm (o la
   copia falla), se sigue usando el motor anterior y se avisa que hay que
-  correr
-  [`installPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/installPlaywrightEngine.md).
+  correr `installPlaywrightEngine()`.
 
 ## TweetScraperR 0.6.1
 
@@ -293,11 +324,10 @@ Modelo portado de [twscrape](https://github.com/vladkens/twscrape)
   cache persistente (`tools::R_user_dir("TweetScraperR", "cache")`) en
   lugar de la carpeta del paquete, de modo que reinstalar TweetScraperR
   ya no borra `node_modules` ni obliga a correr
-  [`installPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/installPlaywrightEngine.md)
-  otra vez.
-- [`installPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/installPlaywrightEngine.md)
-  instala en ese cache; `.pw_engine_dir()` lo usa con preferencia y cae
-  a `inst/node` solo si el cache no tiene dependencias.
+  `installPlaywrightEngine()` otra vez.
+- `installPlaywrightEngine()` instala en ese cache; `.pw_engine_dir()`
+  lo usa con preferencia y cae a `inst/node` solo si el cache no tiene
+  dependencias.
 - El timeline de perfil ya no usa la operacion GraphQL `UserTweets` (X
   la elimino); ahora cosecha `UserOriginalsTimeline`, el nombre nuevo
   que la app dispara en las paginas de perfil. Afecta a
@@ -397,8 +427,7 @@ Modelo portado de [twscrape](https://github.com/vladkens/twscrape)
   mantiene en `Imports` porque todavía lo usan las funciones de login
   por pasos (`openTwitter()` / `closeTwitter()`).
 - El motor de Node.js/Playwright se instala una sola vez con
-  [`installPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/installPlaywrightEngine.md)
-  y su estado se verifica con
+  `installPlaywrightEngine()` y su estado se verifica con
   [`checkPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/checkPlaywrightEngine.md).
   Requiere **Node.js (\>= 18)** y un navegador basado en Chromium.
 
@@ -425,8 +454,8 @@ Modelo portado de [twscrape](https://github.com/vladkens/twscrape)
 - [`checkPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/checkPlaywrightEngine.md):
   verifica que el motor de Node.js/Playwright esté instalado y
   operativo.
-- [`installPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/installPlaywrightEngine.md):
-  instala el motor de Node.js/Playwright (se ejecuta una sola vez).
+- `installPlaywrightEngine()`: instala el motor de Node.js/Playwright
+  (se ejecuta una sola vez).
 
 ### Migración de funciones al motor Playwright
 

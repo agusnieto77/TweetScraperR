@@ -10,7 +10,7 @@ estructurados del JSON. Requiere una sesion importada con
 ## Usage
 
 ``` r
-getUserMediaAPI(username = "NASA", n_tweets = 40, dir = getwd(), save = FALSE)
+getUserMediaAPI(username = "NASA", n_tweets = 40, dir = NULL, save = FALSE)
 ```
 
 ## Arguments
@@ -25,7 +25,7 @@ getUserMediaAPI(username = "NASA", n_tweets = 40, dir = getwd(), save = FALSE)
 
 - dir:
 
-  Directorio de destino del RDS. Por defecto el de trabajo.
+  Directorio de destino del RDS. Obligatorio para guardar.
 
 - save:
 
@@ -39,8 +39,17 @@ Un tibble con un tweet por fila (mismas columnas que getUserTweetsAPI).
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getUserMediaAPI("NASA", n_tweets = 100)
-} # }
+# \donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getUserMediaAPI("NASA", n_tweets = 100)
+  })
+}
+# }
 ```

@@ -77,21 +77,27 @@ emoticones.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Usando un dataframe
-tweets_data <- data.frame(
-  art_html = c("<html>...</html>", "<html>...</html>"),
-  url = c("https://twitter.com/user1/status/123", "https://x.com/user2/status/456"),
-  fecha_captura = c("2023-01-01 12:00:00", "2023-01-02 13:00:00")
+tweets <- data.frame(
+  art_html = paste0(
+    '<article><time datetime="2023-01-01T10:00:00Z"></time>',
+    '<div data-testid="tweetText">Hola, mundo</div></article>'
+  ),
+  url = "https://x.com/ejemplo/status/123",
+  fecha_captura = "2023-01-01 12:00:00"
 )
-resultados <- extractTweetsData(tweets_data)
-
-# Usando una lista
-tweets_list <- list(
-  art_html = c("<html>...</html>", "<html>...</html>"),
-  url = c("https://twitter.com/user1/status/123", "https://x.com/user2/status/456"),
-  fecha_captura = c("2023-01-01 12:00:00", "2023-01-02 13:00:00")
-)
-resultados <- extractTweetsData(tweets_list)
-} # }
+datos <- extractTweetsData(tweets)
+datos[, c("username", "texto")]
+#> # A tibble: 1 × 2
+#>   username texto      
+#>   <chr>    <chr>      
+#> 1 ejemplo  Hola, mundo
+extractTweetsData(as.list(tweets))
+#> # A tibble: 1 × 18
+#>   fecha               username texto       tweet_citado user_citado emoticones
+#>   <dttm>              <chr>    <chr>       <chr>        <chr>       <list>    
+#> 1 2023-01-01 10:00:00 ejemplo  Hola, mundo NA           NA          <chr [0]> 
+#> # ℹ 12 more variables: links_img_user <chr>, links_img_post <list>,
+#> #   links_externos <list>, respuestas <int>, reposteos <int>, megustas <dbl>,
+#> #   reproducciones <dbl>, metricas <chr>, urls <list>, hilo <int>, url <chr>,
+#> #   fecha_captura <chr>
 ```

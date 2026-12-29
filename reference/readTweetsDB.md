@@ -30,7 +30,20 @@ columnas que
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-tw <- readTweetsDB("api_historical_milei_2026_10_21_22_43_04.sqlite")
-} # }
+# \donttest{
+# Requiere el motor configurado y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(TweetScraperR.data_dir = carpeta)
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    db <- file.path(carpeta, "captura.sqlite")
+    vivo <- getTweetsLiveAPI("#RStats", interval = 60, duration = 120, db = db)
+    # La lectura de la base es local.
+    tw <- readTweetsDB(db)
+  })
+}
+# }
 ```

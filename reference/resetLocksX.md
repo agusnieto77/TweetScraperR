@@ -16,7 +16,12 @@ Invisiblemente, la cantidad de cuentas afectadas.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-resetLocksX()
-} # }
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+    resetLocksX()
+  })
+}
+#> Sesión importada en la cuenta "cuenta2" del pool.
 ```

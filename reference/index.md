@@ -2,9 +2,9 @@
 
 ## Sesión, pool de cuentas y motor
 
-Instalar el motor de Node.js/Playwright e importar tus sesiones reales
-de X a partir de las cookies del navegador. Con varias cuentas, la
-recolección rota sola cuando una agota el cupo de X.
+Comprobar el motor externo de Node.js/Playwright e importar tus sesiones
+reales de X a partir de las cookies del navegador. Con varias cuentas,
+la recolección rota sola cuando una agota el cupo de X.
 
 - [`importSessionX()`](https://agusnieto77.github.io/TweetScraperR/reference/importSessionX.md)
   : Importar una sesion de X/Twitter desde las cookies de tu navegador
@@ -24,8 +24,6 @@ recolección rota sola cuando una agota el cupo de X.
   : Quitar las pausas de rate-limit de todas las cuentas
 - [`removeAccountX()`](https://agusnieto77.github.io/TweetScraperR/reference/removeAccountX.md)
   : Eliminar cuentas del pool
-- [`installPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/installPlaywrightEngine.md)
-  : Instalar el motor Node/Playwright (npm install + navegador)
 - [`checkPlaywrightEngine()`](https://agusnieto77.github.io/TweetScraperR/reference/checkPlaywrightEngine.md)
   : Comprobar que el motor Node/Playwright esta instalado y operativo
 - [`loginX()`](https://agusnieto77.github.io/TweetScraperR/reference/loginX.md)

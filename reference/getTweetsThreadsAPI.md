@@ -37,7 +37,7 @@ getTweetsThreadsAPI(
   tweets = NULL,
   n_per_window = 900,
   db = NULL,
-  dir = getwd(),
+  dir = NULL,
   save = FALSE
 )
 ```
@@ -64,7 +64,7 @@ getTweetsThreadsAPI(
 - dir:
 
   Directorio donde se crea la base cuando `save = TRUE` y no se pasa
-  `db`. Por defecto el de trabajo.
+  `db`. Obligatorio para guardar.
 
 - save:
 
@@ -82,9 +82,18 @@ conversacion.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-tw <- getTweetsSearchAPI("#RStats", n_tweets = 100)
-hilos <- getTweetsThreadsAPI(tw, save = TRUE)
-} # }
+# \donttest{
+# Requiere el motor configurado y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(TweetScraperR.data_dir = carpeta)
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    tw <- getTweetsSearchAPI("#RStats", n_tweets = 10)
+    hilos <- getTweetsThreadsAPI(tw, dir = carpeta, save = TRUE)
+  })
+}
+# }
 ```

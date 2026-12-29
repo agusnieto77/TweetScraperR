@@ -14,7 +14,7 @@ quedan en NA.
 ## Usage
 
 ``` r
-getUsersAboutAPI(usernames, dir = getwd(), save = FALSE)
+getUsersAboutAPI(usernames, dir = NULL, save = FALSE)
 ```
 
 ## Arguments
@@ -26,7 +26,7 @@ getUsersAboutAPI(usernames, dir = getwd(), save = FALSE)
 
 - dir:
 
-  Directorio de destino del RDS. Por defecto el de trabajo.
+  Directorio de destino del RDS. Obligatorio para guardar.
 
 - save:
 
@@ -43,8 +43,17 @@ fecha_creacion y url.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getUsersAboutAPI(c("NASA", "rstatstweet"))
-} # }
+# \donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getUsersAboutAPI(c("NASA", "rstatstweet"))
+  })
+}
+# }
 ```

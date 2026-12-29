@@ -15,13 +15,17 @@ ejecutás otro día vas a obtener otros tweets. Para no repetir ruido, se
 omiten los mensajes de consola de cada búsqueda (`Buscando: ...`,
 `Tweets únicos recolectados: ...`).
 
-Antes de empezar hace falta una sesión importada (ver la viñeta
-[Primeros
-pasos](https://agusnieto77.github.io/TweetScraperR/articles/tweetscraperr.md)):
+Antes de empezar, instalá el motor según la viñeta [Primeros
+pasos](https://agusnieto77.github.io/TweetScraperR/articles/tweetscraperr.md)
+y asigná su ubicación a `ruta_del_motor`. En estos ejemplos, la sesión
+importada se guarda en una carpeta temporal.
 
 ``` r
 
 library(TweetScraperR)
+withr::local_options(TweetScraperR.engine_dir = ruta_del_motor,
+                     TweetScraperR.data_dir = withr::local_tempdir())
+checkPlaywrightEngine()
 importSessionX(auth_token = "tu_auth_token", ct0 = "tu_ct0")
 ```
 
@@ -74,7 +78,7 @@ Los 2 restantes son los mismos casos de arriba (tildes y enlace).
 ### Una u otra palabra: `OR`
 
 `OR` va en mayúsculas. Con paréntesis se puede agrupar y combinar con
-otros operadores (ver la [sección 8](#combinar-operadores)):
+otros operadores (ver la [sección 9](#combinar-operadores)):
 
 ``` r
 
@@ -226,7 +230,7 @@ tw[, c("fecha", "user", "respuesta_a_user", "texto")]
 
 Para encontrar con quién conversa una cuenta, primero se pueden buscar
 sus respuestas (`from:JMilei filter:replies`, ver la [sección
-6](#tipo-de-contenido)) y mirar la columna `respuesta_a_user`.
+7](#tipo-de-contenido)) y mirar la columna `respuesta_a_user`.
 
 ### Menciones de una cuenta, salvo las propias: `@` y `-from:`
 

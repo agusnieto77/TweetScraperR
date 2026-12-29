@@ -44,22 +44,16 @@ incluso si algunos tweets fallan. La función ahora puede manejar tanto URLs de 
 Se han añadido nuevas extracciones, como enlaces a videos de YouTube y se ha mejorado la extracción de emoticones.
 }
 \examples{
-\dontrun{
-# Usando un dataframe
-tweets_data <- data.frame(
-  art_html = c("<html>...</html>", "<html>...</html>"),
-  url = c("https://twitter.com/user1/status/123", "https://x.com/user2/status/456"),
-  fecha_captura = c("2023-01-01 12:00:00", "2023-01-02 13:00:00")
+tweets <- data.frame(
+  art_html = paste0(
+    '<article><time datetime="2023-01-01T10:00:00Z"></time>',
+    '<div data-testid="tweetText">Hola, mundo</div></article>'
+  ),
+  url = "https://x.com/ejemplo/status/123",
+  fecha_captura = "2023-01-01 12:00:00"
 )
-resultados <- extractTweetsData(tweets_data)
-
-# Usando una lista
-tweets_list <- list(
-  art_html = c("<html>...</html>", "<html>...</html>"),
-  url = c("https://twitter.com/user1/status/123", "https://x.com/user2/status/456"),
-  fecha_captura = c("2023-01-01 12:00:00", "2023-01-02 13:00:00")
-)
-resultados <- extractTweetsData(tweets_list)
-}
+datos <- extractTweetsData(tweets)
+datos[, c("username", "texto")]
+extractTweetsData(as.list(tweets))
 
 }

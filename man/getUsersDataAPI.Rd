@@ -4,12 +4,12 @@
 \alias{getUsersDataAPI}
 \title{Get a User's Profile Data via the X API (experimental)}
 \usage{
-getUsersDataAPI(usernames, dir = getwd(), save = FALSE)
+getUsersDataAPI(usernames, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{usernames}{Vector de nombres de usuarix (sin @).}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -28,8 +28,17 @@ GraphQL interna de X} (UserByScreenName). Requiere una sesion importada con
 \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getUsersDataAPI(c("NASA", "rstatstweet"))
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getUsersDataAPI(c("NASA", "rstatstweet"))
+  })
+}
 }
 }

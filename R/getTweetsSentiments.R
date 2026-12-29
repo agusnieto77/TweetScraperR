@@ -15,8 +15,7 @@
 #' @param model Una cadena de caracteres que especifica el modelo de OpenAI a utilizar.
 #'   Por defecto es "gpt-4o-mini".
 #' @param dir Una cadena de caracteres que especifica el directorio donde se guardan
-#'   los archivos RDS con los resultados cuando `save = TRUE`. Por defecto es el
-#'   directorio de trabajo actual.
+#'   los archivos RDS con los resultados cuando `save = TRUE`. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda los resultados (totales y parciales) en
 #'   archivos RDS dentro de `dir`. Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -43,13 +42,13 @@
 #' datos al trabajar con contenido de terceros o datos personales.
 #'
 #' @examples
-#' \dontrun{
-#' tweets <- c(
-#'   "¡Qué día tan maravilloso! \U0001f60a",
-#'   "Odio este producto, nunca lo compren. \U0001f620"
-#' )
-#' resultados <- getTweetsSentiments(tweets)
-#' print(resultados)
+#' \donttest{
+#' # Este ejemplo envía texto a OpenAI y puede generar un cargo.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("OPENAI_API_KEY"))) {
+#'   tweets <- c("¡Qué día tan maravilloso!", "Odio este producto.")
+#'   resultados <- getTweetsSentiments(tweets)
+#' }
 #' }
 #'
 #' @importFrom jsonlite fromJSON
@@ -60,7 +59,8 @@
 #'
 
 getTweetsSentiments <- function(tweets, api_key = Sys.getenv("OPENAI_API_KEY"),
-                                model = "gpt-4o-mini", dir = getwd(), save = FALSE) {
+                                model = "gpt-4o-mini", dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   # Verificación de la clave de API
   if (api_key == "") {
     stop("Se requiere una clave de API de OpenAI. Por favor, proporci\u00f3nela como argumento o configure la variable de entorno OPENAI_API_KEY.")
@@ -152,7 +152,7 @@ getTweetsSentiments <- function(tweets, api_key = Sys.getenv("OPENAI_API_KEY"),
     results <- list()
     for (i in seq(1, total_tweets, by = batch_size)) {
       end <- min(i + batch_size - 1, total_tweets)
-      batch_results <- purrr::map_dfr(tweets[i:end], analyzeTweet, .progress = TRUE)
+      batch_results <- purrr::map_dfr(tweets[i:end], analyzeTweet, .progress = getOption("TweetScraperR.progress", FALSE))
       results[[length(results) + 1]] <- batch_results
       
       # Guardar resultados parciales cada 50 tweets
@@ -165,7 +165,7 @@ getTweetsSentiments <- function(tweets, api_key = Sys.getenv("OPENAI_API_KEY"),
     }
     results <- do.call(rbind, results)
   } else {
-    results <- purrr::map_dfr(tweets, analyzeTweet, .progress = TRUE)
+    results <- purrr::map_dfr(tweets, analyzeTweet, .progress = getOption("TweetScraperR.progress", FALSE))
     if (save) {
       saveRDS(results, paste0(dir, "/results_tweets_analyze_", format(Sys.time(), "%Y_%m_%d_%H_%M_%S"), ".rds"))
     }

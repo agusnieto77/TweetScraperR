@@ -11,7 +11,7 @@ getTweetsLiveAPI(
   n_tweets = 100,
   max_tweets = Inf,
   db = NULL,
-  dir = getwd(),
+  dir = NULL,
   save = FALSE
 )
 }
@@ -33,7 +33,7 @@ tweets. Por defecto \code{Inf} (solo limita \code{duration}).}
 continua la captura guardada en ella. Por defecto NULL.}
 
 \item{dir}{Directorio donde se crea la base cuando \code{save = TRUE} y no se
-pasa \code{db}. Por defecto el de trabajo.}
+pasa \code{db}. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE y no se pasa \code{db}, crea una base nueva
 \verb{api_live_<consulta>_<fecha>.sqlite} en \code{dir}. Por defecto FALSE: se usa
@@ -67,9 +67,18 @@ pide lo posterior al tweet mas reciente guardado y \code{duration} cuenta desde
 la nueva llamada.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-# Una hora de captura, una ronda cada 5 minutos, guardando en cada ronda
-vivo <- getTweetsLiveAPI("#RStats", interval = 300, duration = 3600, save = TRUE)
+\donttest{
+# Requiere el motor configurado y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(TweetScraperR.data_dir = carpeta)
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    vivo <- getTweetsLiveAPI("#RStats", interval = 60, duration = 120,
+                             dir = carpeta, save = TRUE)
+  })
+}
 }
 }

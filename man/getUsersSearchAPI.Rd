@@ -4,14 +4,14 @@
 \alias{getUsersSearchAPI}
 \title{Search Users via the X API (experimental)}
 \usage{
-getUsersSearchAPI(search, n_users = 40, dir = getwd(), save = FALSE)
+getUsersSearchAPI(search, n_users = 40, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{search}{Consulta de busqueda (nombre, tema, etc.).}
 
 \item{n_users}{Numero maximo de usuarixs a recuperar. Por defecto 40.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -27,8 +27,17 @@ GraphQL interna de X} (SearchTimeline). Requiere una sesion importada con
 \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getUsersSearchAPI("rstats", n_users = 50)
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getUsersSearchAPI("rstats", n_users = 50)
+  })
+}
 }
 }

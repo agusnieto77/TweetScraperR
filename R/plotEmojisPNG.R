@@ -23,14 +23,15 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' df <- data.frame(emoticones = I(list(
+#' df <- tibble::tibble(emoticones = list(
 #'   c("\U0001F60A", "\U0001F602", "\U0001F602"),
-#'   c("\U0001F60A"),
-#'   c("\U0001F602", "\U0001F60D"),
+#'   c("\U0001F60A", "\U0001F60D"),
 #'   character(0)
-#' )))
-#' plotEmojisPNG(df)
+#' ))
+#' if (requireNamespace("ggimage", quietly = TRUE)) {
+#'   # Las imágenes se descargan al mostrar el gráfico.
+#'   grafico <- plotEmojisPNG(df)
+#'   grafico$data
 #' }
 #' 
 

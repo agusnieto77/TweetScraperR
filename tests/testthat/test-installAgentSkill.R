@@ -55,24 +55,6 @@ test_that("installAgentSkill no pisa una instalacion previa salvo overwrite = TR
   expect_false(file.exists(viejo))
 })
 
-test_that("scope = 'project' instala en el directorio de trabajo de cada agente", {
-  d <- nuevo_dir_skills()
-  old <- setwd(d)
-  on.exit({ setwd(old); unlink(d, recursive = TRUE) }, add = TRUE)
-
-  res <- suppressMessages(installAgentSkill(c("posit", "agents", "claude"), scope = "project"))
-
-  esperado <- file.path(d, c(".posit/assistant/skills", ".agents/skills", ".claude/skills"), "tweetscraperr")
-  expect_equal(normalizePath(res, winslash = "/"), normalizePath(esperado, winslash = "/"))
-  expect_true(all(file.exists(file.path(esperado, "SKILL.md"))))
-})
-
-test_that("installAgentSkill rechaza agentes desconocidos sin escribir nada", {
-  d <- nuevo_dir_skills()
-  old <- setwd(d)
-  on.exit({ setwd(old); unlink(d, recursive = TRUE) }, add = TRUE)
-
-  # El mensaje de match.arg depende del idioma de R: solo se verifica el error
-  expect_error(installAgentSkill("cursor", scope = "project"))
-  expect_length(list.files(d, all.files = TRUE, no.. = TRUE), 0)
+test_that("el destino es obligatorio", {
+  expect_error(installAgentSkill(), "path")
 })

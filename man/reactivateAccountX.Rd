@@ -18,7 +18,11 @@ falso positivo (o ya se resolvio desde el navegador), se reactiva con esta
 funcion. Si la sesion vencio, conviene reimportarla con \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-reactivateAccountX("cuenta2")
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+    reactivateAccountX("cuenta2")
+  })
 }
 }

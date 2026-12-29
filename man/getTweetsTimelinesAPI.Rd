@@ -4,7 +4,7 @@
 \alias{getTweetsTimelinesAPI}
 \title{Get the Combined Timeline of Several Users via the X API (experimental)}
 \usage{
-getTweetsTimelinesAPI(usernames, n_tweets = 40, dir = getwd(), save = FALSE)
+getTweetsTimelinesAPI(usernames, n_tweets = 40, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{usernames}{Vector de nombres de usuarix (acepta "NASA", "@NASA" o la
@@ -13,7 +13,7 @@ URL completa "https://x.com/NASA").}
 \item{n_tweets}{Numero maximo de tweets a recuperar \strong{por cuenta}. Por
 defecto 40.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -33,8 +33,17 @@ pero sin necesitar un list_id). Devuelve un unico tibble ordenado por fecha
 \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getTweetsTimelinesAPI(c("elravignani", "NucleoIdaes", "BNMMArgentina"), n_tweets = 100)
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getTweetsTimelinesAPI(c("elravignani", "NucleoIdaes", "BNMMArgentina"), n_tweets = 100)
+  })
+}
 }
 }

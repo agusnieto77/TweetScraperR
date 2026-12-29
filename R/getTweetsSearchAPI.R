@@ -73,7 +73,7 @@
 #' @param n_tweets Numero maximo de tweets a recuperar. Por defecto 40.
 #' @param product Pestania de resultados: "Latest" (recientes, por defecto),
 #'   "Top" (destacados) o "Media".
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #' @param since Desde cuando (opcional). Un dia `"YYYY-MM-DD"` (desde las
@@ -88,21 +88,31 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' tw <- getTweetsSearchAPI("#RStats", n_tweets = 100)
-#' getTweetsSearchAPI("from:NASA artemis", product = "Top")
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     tw <- getTweetsSearchAPI("#RStats", n_tweets = 100)
+#'     getTweetsSearchAPI("from:NASA artemis", product = "Top")
+#'   })
+#' }
 #' }
 getTweetsSearchAPI <- function(search = "#RStats", n_tweets = 40,
                                product = c("Latest", "Top", "Media"),
                                since = NULL, until = NULL,
-                               dir = getwd(), save = FALSE) {
+                               dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   product <- match.arg(product)
   f <- c(Latest = "live", Top = "top", Media = "media")[[product]]
   search <- paste(c(search, .search_time_operator(since, "since"),
                     .search_time_operator(until, "until")), collapse = " ")
   url <- .search_url(search, f)
-  cat("Buscando: ", search, " (", product, ")\n", sep = "")
+  message("Buscando: ", search, " (", product, ")")
 
   docs <- .pw_harvest(url, "SearchTimeline", max_scrolls = .scrolls_for(n_tweets), n = n_tweets)
 
@@ -117,7 +127,7 @@ getTweetsSearchAPI <- function(search = "#RStats", n_tweets = 40,
     tibble::tibble()
   }
   if (nrow(tweets) > n_tweets) tweets <- utils::head(tweets, n_tweets)
-  cat("Tweets \u00fanicos recolectados:", nrow(tweets), "\n")
+  message(paste("Tweets \u00fanicos recolectados:", nrow(tweets)))
 
   .save_rds(tweets, dir, paste0("api_search_", gsub("[^A-Za-z0-9]+", "_", search)), save = save)
   tweets

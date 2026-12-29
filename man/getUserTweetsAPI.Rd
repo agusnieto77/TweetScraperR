@@ -4,14 +4,14 @@
 \alias{getUserTweetsAPI}
 \title{Get Tweets from a User Timeline via the X API (experimental)}
 \usage{
-getUserTweetsAPI(username = "NASA", n_tweets = 40, dir = getwd(), save = FALSE)
+getUserTweetsAPI(username = "NASA", n_tweets = 40, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{username}{Nombre de usuarix (sin @). Por defecto "NASA".}
 
 \item{n_tweets}{Numero maximo de tweets a recuperar. Por defecto 40.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -37,8 +37,17 @@ directamente del JSON: texto completo (sin truncar), fecha exacta, y metricas
 importada con \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-tw <- getUserTweetsAPI("NASA", n_tweets = 100)
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    tw <- getUserTweetsAPI("NASA", n_tweets = 100)
+  })
+}
 }
 }

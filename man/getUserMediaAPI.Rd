@@ -4,14 +4,14 @@
 \alias{getUserMediaAPI}
 \title{Get a User's Media Tweets via the X API (experimental)}
 \usage{
-getUserMediaAPI(username = "NASA", n_tweets = 40, dir = getwd(), save = FALSE)
+getUserMediaAPI(username = "NASA", n_tweets = 40, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{username}{Nombre de usuarix (sin @). Por defecto "NASA".}
 
 \item{n_tweets}{Numero maximo de tweets a recuperar. Por defecto 40.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -27,8 +27,17 @@ Recupera los tweets con media (fotos/videos) de unx usuarix consultando la
 JSON. Requiere una sesion importada con \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getUserMediaAPI("NASA", n_tweets = 100)
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getUserMediaAPI("NASA", n_tweets = 100)
+  })
+}
 }
 }

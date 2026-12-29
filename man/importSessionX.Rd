@@ -36,11 +36,14 @@ Invisiblemente, el nombre de la cuenta.
 La via recomendada para autenticarse es iniciar sesion a mano en tu
 navegador habitual y pasarle a esta funcion las cookies \code{auth_token} y \code{ct0}
 de tu sesion (las encontras en DevTools -> Application/Almacenamiento ->
-Cookies -> x.com). La sesion queda guardada en el pool de cuentas (en
-\code{tools::R_user_dir("TweetScraperR", "data")}) y todas las funciones de
-recoleccion la reusan sin volver a loguearse.
+Cookies -> x.com). Todas las funciones de recoleccion reutilizan la sesion.
 }
 \details{
+Antes de importar cuentas, elegi una carpeta privada con
+\code{options(TweetScraperR.data_dir = ruta)}. No hay ruta predeterminada.
+Para conservar las cuentas, usa la misma carpeta al volver a abrir R.
+Para una prueba temporal, usa una subcarpeta de \code{tempdir()}.
+
 Importando varias cuentas propias (con distintos \code{account}) se arma un
 \strong{pool} que distribuye la carga de trabajo entre ellas: cada cuenta respeta
 los limites de uso que X informa por endpoint (p. ej. 50 busquedas cada 15
@@ -49,9 +52,12 @@ renueve mientras la recoleccion continua con otra cuenta disponible. Ver
 \code{\link[=accountsX]{accountsX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-importSessionX(cookies = "auth_token=...; ct0=...", account = "cuenta2",
-               proxy = "http://usuario:clave@host:8080")
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo")
+    importSessionX(cookies = "auth_token=abc; ct0=def", account = "cuenta2")
+    accountsX()
+  })
 }
 }

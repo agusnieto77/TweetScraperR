@@ -85,7 +85,7 @@
     tibble::tibble()
   }
   if (nrow(users) > n_users) users <- utils::head(users, n_users)
-  cat("Usuarios \u00fanicos recolectados:", nrow(users), "\n")
+  message(paste("Usuarios \u00fanicos recolectados:", nrow(users)))
   .save_rds(users, dir, prefix, save = save)
   users
 }
@@ -101,7 +101,7 @@
 #' [importSessionX()].
 #'
 #' @param usernames Vector de nombres de usuarix (sin @).
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -112,11 +112,21 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getUsersDataAPI(c("NASA", "rstatstweet"))
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getUsersDataAPI(c("NASA", "rstatstweet"))
+#'   })
 #' }
-getUsersDataAPI <- function(usernames, dir = getwd(), save = FALSE) {
+#' }
+getUsersDataAPI <- function(usernames, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(usernames) || !length(usernames)) stop("Necesito al menos un nombre de usuarix.")
   # Una sola sesion de navegador para TODOS los perfiles (batch).
   grupos <- .pw_harvest_batch(paste0("https://x.com/", usernames), "UserByScreenName",
@@ -146,7 +156,7 @@ getUsersDataAPI <- function(usernames, dir = getwd(), save = FALSE) {
 #'
 #' @param username Nombre de usuarix (sin @).
 #' @param n_users Numero maximo de usuarixs a recuperar. Por defecto 100.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -154,13 +164,23 @@ getUsersDataAPI <- function(usernames, dir = getwd(), save = FALSE) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getUserFollowersAPI("rstatstweet", n_users = 200)
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getUserFollowersAPI("rstatstweet", n_users = 200)
+#'   })
 #' }
-getUserFollowersAPI <- function(username, n_users = 100, dir = getwd(), save = FALSE) {
+#' }
+getUserFollowersAPI <- function(username, n_users = 100, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(username) || !nzchar(username)) stop("Necesito un nombre de usuarix.")
-  cat("Recolectando seguidorxs de @", username, "...\n", sep = "")
+  message("Recolectando seguidorxs de @", username, "...\n")
   .collect_users(
     paste0("https://x.com/", username, "/followers"), "Followers",
     n_users, dir, save, paste0("api_followers_", username)
@@ -178,7 +198,7 @@ getUserFollowersAPI <- function(username, n_users = 100, dir = getwd(), save = F
 #'
 #' @param username Nombre de usuarix (sin @).
 #' @param n_users Numero maximo de usuarixs a recuperar. Por defecto 100.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -186,13 +206,23 @@ getUserFollowersAPI <- function(username, n_users = 100, dir = getwd(), save = F
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getUserFollowingAPI("rstatstweet", n_users = 200)
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getUserFollowingAPI("rstatstweet", n_users = 200)
+#'   })
 #' }
-getUserFollowingAPI <- function(username, n_users = 100, dir = getwd(), save = FALSE) {
+#' }
+getUserFollowingAPI <- function(username, n_users = 100, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(username) || !nzchar(username)) stop("Necesito un nombre de usuarix.")
-  cat("Recolectando cuentas que sigue @", username, "...\n", sep = "")
+  message("Recolectando cuentas que sigue @", username, "...\n")
   .collect_users(
     paste0("https://x.com/", username, "/following"), "Following",
     n_users, dir, save, paste0("api_following_", username)
@@ -210,7 +240,7 @@ getUserFollowingAPI <- function(username, n_users = 100, dir = getwd(), save = F
 #'
 #' @param url URL del tweet.
 #' @param n_users Numero maximo de usuarixs a recuperar. Por defecto 100.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -218,13 +248,23 @@ getUserFollowingAPI <- function(username, n_users = 100, dir = getwd(), save = F
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getTweetsRetweetsAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_users = 100)
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getTweetsRetweetsAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_users = 100)
+#'   })
 #' }
-getTweetsRetweetsAPI <- function(url, n_users = 100, dir = getwd(), save = FALSE) {
+#' }
+getTweetsRetweetsAPI <- function(url, n_users = 100, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(url) || !nzchar(url)) stop("Necesito la URL de un tweet.")
-  cat("Recolectando usuarixs que repostearon: ", url, "\n", sep = "")
+  message("Recolectando usuarixs que repostearon: ", url)
   prefix <- paste0("api_rt_", gsub("https://x.com/(.*)/status/(.*)", "\\1_\\2", url))
   .collect_users(paste0(url, "/retweets"), "Retweeters", n_users, dir, save, prefix)
 }
@@ -281,7 +321,7 @@ getTweetsRetweetsAPI <- function(url, n_users = 100, dir = getwd(), save = FALSE
 #'
 #' @param usernames Vector de nombres de usuarix (acepta "NASA", "@NASA" o la
 #'   URL completa).
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -292,11 +332,21 @@ getTweetsRetweetsAPI <- function(url, n_users = 100, dir = getwd(), save = FALSE
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getUsersAboutAPI(c("NASA", "rstatstweet"))
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getUsersAboutAPI(c("NASA", "rstatstweet"))
+#'   })
 #' }
-getUsersAboutAPI <- function(usernames, dir = getwd(), save = FALSE) {
+#' }
+getUsersAboutAPI <- function(usernames, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(usernames) || !length(usernames)) stop("Necesito al menos un nombre de usuarix.")
   usernames <- .x_handle(usernames)
   grupos <- .pw_harvest_batch(paste0("https://x.com/", usernames, "/about"), "AboutAccountQuery",
@@ -327,7 +377,7 @@ getUsersAboutAPI <- function(usernames, dir = getwd(), save = FALSE) {
 #'
 #' @param search Consulta de busqueda (nombre, tema, etc.).
 #' @param n_users Numero maximo de usuarixs a recuperar. Por defecto 40.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -335,13 +385,23 @@ getUsersAboutAPI <- function(usernames, dir = getwd(), save = FALSE) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getUsersSearchAPI("rstats", n_users = 50)
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getUsersSearchAPI("rstats", n_users = 50)
+#'   })
 #' }
-getUsersSearchAPI <- function(search, n_users = 40, dir = getwd(), save = FALSE) {
+#' }
+getUsersSearchAPI <- function(search, n_users = 40, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(search) || !nzchar(search)) stop("Necesito una consulta de b\u00fasqueda.")
-  cat("Buscando usuarixs: ", search, "\n", sep = "")
+  message("Buscando usuarixs: ", search)
   .collect_users(.search_url(search, "user"), "SearchTimeline", n_users, dir, save,
                  paste0("api_users_search_", gsub("[^A-Za-z0-9]+", "_", search)))
 }

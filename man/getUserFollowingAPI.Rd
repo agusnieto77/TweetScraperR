@@ -4,14 +4,14 @@
 \alias{getUserFollowingAPI}
 \title{Get the Accounts a User Follows via the X API (experimental)}
 \usage{
-getUserFollowingAPI(username, n_users = 100, dir = getwd(), save = FALSE)
+getUserFollowingAPI(username, n_users = 100, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{username}{Nombre de usuarix (sin @).}
 
 \item{n_users}{Numero maximo de usuarixs a recuperar. Por defecto 100.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -26,8 +26,17 @@ Recupera las cuentas que sigue unx usuarix consultando la \strong{API GraphQL
 interna de X} (Following). Requiere una sesion importada con \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getUserFollowingAPI("rstatstweet", n_users = 200)
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getUserFollowingAPI("rstatstweet", n_users = 200)
+  })
+}
 }
 }

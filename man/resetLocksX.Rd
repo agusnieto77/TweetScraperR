@@ -14,7 +14,11 @@ Util si una recoleccion se corto a la fuerza (Ctrl+C, error) y dejo
 cuentas tomadas o pausas desactualizadas.
 }
 \examples{
-\dontrun{
-resetLocksX()
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+    resetLocksX()
+  })
 }
 }

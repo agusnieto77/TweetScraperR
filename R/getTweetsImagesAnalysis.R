@@ -13,7 +13,7 @@
 #' @param api_key Una cadena de caracteres que contiene la clave de API de OpenAI.
 #'   Por defecto es `Sys.getenv("OPENAI_API_KEY")`.
 #' @param dir Una cadena de caracteres que especifica el directorio donde se
-#'   guardan los resultados cuando `save = TRUE`. Por defecto es `getwd()`.
+#'   guardan los resultados cuando `save = TRUE`. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda los resultados (totales y parciales) en
 #'   archivos RDS dentro de `dir`. Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -62,14 +62,13 @@
 #' en base64) se transmiten a la API de OpenAI (un servicio de terceros).
 #'
 #' @examples
-#' \dontrun{
-#' # Ejemplo de uso con un vector de URLs de imágenes
-#' urls <- c("https://ejemplo.com/imagen1.jpg", "https://ejemplo.com/imagen2.jpg")
-#' resultados <- getTweetsImagesAnalysis(urls)
-#'
-#' # Ejemplo de uso con rutas de archivos locales
-#' archivos_locales <- c("./imagen1.jpg", "./imagen2.png")
-#' resultados_locales <- getTweetsImagesAnalysis(archivos_locales)
+#' \donttest{
+#' # Este ejemplo envía una imagen a OpenAI y puede generar un cargo.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("OPENAI_API_KEY"))) {
+#'   imagen <- "https://www.r-project.org/logo/Rlogo.png"
+#'   resultados <- getTweetsImagesAnalysis(imagen)
+#' }
 #' }
 #'
 #' @importFrom httr HEAD timeout
@@ -81,7 +80,8 @@
 #' @export
 #'
 
-getTweetsImagesAnalysis <- function(img_sources, modelo = "gpt-4o-mini", api_key = Sys.getenv("OPENAI_API_KEY"), dir = getwd(), save = FALSE) {
+getTweetsImagesAnalysis <- function(img_sources, modelo = "gpt-4o-mini", api_key = Sys.getenv("OPENAI_API_KEY"), dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (api_key == "") {
     stop("Se requiere una clave de API de OpenAI. Por favor, proporci\u00f3nela como argumento o configure la variable de entorno OPENAI_API_KEY.")
   }
@@ -315,7 +315,7 @@ getTweetsImagesAnalysis <- function(img_sources, modelo = "gpt-4o-mini", api_key
     results <- list()
     for (i in seq(1, total_images, by = batch_size)) {
       end <- min(i + batch_size - 1, total_images)
-      batch_results <- purrr::map_dfr(img_sources[i:end], analyzeImage, .progress = TRUE)
+      batch_results <- purrr::map_dfr(img_sources[i:end], analyzeImage, .progress = getOption("TweetScraperR.progress", FALSE))
       results[[length(results) + 1]] <- batch_results
 
       # Guardar resultados parciales cada 50 imágenes
@@ -328,7 +328,7 @@ getTweetsImagesAnalysis <- function(img_sources, modelo = "gpt-4o-mini", api_key
     }
     results <- do.call(rbind, results)
   } else {
-    results <- purrr::map_dfr(img_sources, analyzeImage, .progress = TRUE)
+    results <- purrr::map_dfr(img_sources, analyzeImage, .progress = getOption("TweetScraperR.progress", FALSE))
     if (save) {
       saveRDS(results, paste0(dir, "/results_images_analyze_", format(Sys.time(), "%Y_%m_%d_%H_%M_%S"), ".rds"))
     }

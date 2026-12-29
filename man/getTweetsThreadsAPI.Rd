@@ -8,7 +8,7 @@ getTweetsThreadsAPI(
   tweets = NULL,
   n_per_window = 900,
   db = NULL,
-  dir = getwd(),
+  dir = NULL,
   save = FALSE
 )
 }
@@ -24,7 +24,7 @@ Obligatorio al empezar; al reanudar se puede omitir.}
 reanuda el recorrido guardado en ella. Por defecto NULL.}
 
 \item{dir}{Directorio donde se crea la base cuando \code{save = TRUE} y no se
-pasa \code{db}. Por defecto el de trabajo.}
+pasa \code{db}. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE y no se pasa \code{db}, crea una base nueva
 \verb{api_threads_<fecha>.sqlite} en \code{dir}. Por defecto FALSE: se usa una base
@@ -62,9 +62,18 @@ fallidas o incompletas quedan pendientes. Para reanudar, llama de nuevo con
 \code{db = "<ruta>.sqlite"} (sin \code{tweets}, o con los mismos).
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-tw <- getTweetsSearchAPI("#RStats", n_tweets = 100)
-hilos <- getTweetsThreadsAPI(tw, save = TRUE)
+\donttest{
+# Requiere el motor configurado y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(TweetScraperR.data_dir = carpeta)
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    tw <- getTweetsSearchAPI("#RStats", n_tweets = 10)
+    hilos <- getTweetsThreadsAPI(tw, dir = carpeta, save = TRUE)
+  })
+}
 }
 }

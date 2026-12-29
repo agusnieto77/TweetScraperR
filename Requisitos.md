@@ -6,7 +6,7 @@
 ### Software necesario:
 - **Instalación de R**: Asegúrate de tener R instalado en tu ordenador.
 - **RStudio** (opcional): Instala RStudio para facilitar el desarrollo en R.
-- **Node.js (>= 18)**: El motor de scraping está basado en **Node.js + Playwright + stealth**. Se instala una sola vez con `installPlaywrightEngine()`.
+- **Node.js (>= 18) y npm**. Seguí las [instrucciones para instalar el motor](README.md#instalación-del-motor) en una carpeta propia, fuera de la biblioteca de R. También podés consultar `?checkPlaywrightEngine`.
 - **Chrome o Chromium**: Navegador basado en Chromium requerido por el motor de Playwright. **No** necesitas instalar Java ni chromedriver.
 
 ### Librerías de R:
@@ -33,7 +33,9 @@ Asegúrate de tener instaladas las siguientes librerías en R:
 
 ## Visión general de **TweetScraperR**
 
-El paquete proporciona funciones para extraer datos de **X/Twitter**, como tweets, usuarixs y metadatos asociados. Permite la recolección y manejo de estos datos en **R**, facilitando su análisis y visualización. Desde la versión 0.5.0 consulta la **API GraphQL interna de X** a través de un motor propio **Node.js + Playwright + stealth** (se instala una vez con `installPlaywrightEngine()` y la sesión se importa con `importSessionX()`), lo que lo convierte en una alternativa gratuita, flexible y de código abierto.
+El paquete permite recolectar y analizar en **R** tweets, usuarixs y metadatos de **X/Twitter**. Desde la versión 0.5.0 consulta la **API GraphQL interna de X** mediante un motor propio de **Node.js + Playwright + stealth**.
+
+En cada sesión de R, indicá la carpeta del motor con `TweetScraperR.engine_dir` y una carpeta privada para las cuentas con `TweetScraperR.data_dir` mediante `options()`. Ejecutá `checkPlaywrightEngine()` para verificar la configuración e importá la sesión con `importSessionX()`.
 
 
 ### Instalación

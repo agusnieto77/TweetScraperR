@@ -18,7 +18,7 @@
 #' @param url URL del tweet del cual obtener las respuestas.
 #' @param n_tweets Numero maximo de tweets (tweet + respuestas) a recuperar.
 #'   Por defecto 40.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -27,13 +27,23 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getTweetsRepliesAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_tweets = 100)
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getTweetsRepliesAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_tweets = 100)
+#'   })
 #' }
-getTweetsRepliesAPI <- function(url, n_tweets = 40, dir = getwd(), save = FALSE) {
+#' }
+getTweetsRepliesAPI <- function(url, n_tweets = 40, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(url) || !nzchar(url)) stop("Necesito la URL de un tweet.")
-  cat("Recolectando respuestas de: ", url, "\n", sep = "")
+  message("Recolectando respuestas de: ", url)
   docs <- .pw_harvest(url, "TweetDetail", max_scrolls = .scrolls_for(n_tweets), n = n_tweets)
 
   rows <- list()
@@ -47,7 +57,7 @@ getTweetsRepliesAPI <- function(url, n_tweets = 40, dir = getwd(), save = FALSE)
     tibble::tibble()
   }
   if (nrow(tweets) > n_tweets) tweets <- utils::head(tweets, n_tweets)
-  cat("Tweets \u00fanicos recolectados:", nrow(tweets), "\n")
+  message(paste("Tweets \u00fanicos recolectados:", nrow(tweets)))
 
   prefix <- paste0("api_replies_", gsub("https://x.com/(.*)/status/(.*)", "\\1_\\2", url))
   .save_rds(tweets, dir, prefix, save = save)

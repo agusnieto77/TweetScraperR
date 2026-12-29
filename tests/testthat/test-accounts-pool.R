@@ -2,8 +2,7 @@
 
 # Directorio de datos aislado: base del pool y sesiones en un temporal.
 local_pool <- function(env = parent.frame()) {
-  d <- tempfile("tsr-data-")
-  dir.create(d)
+  d <- withr::local_tempdir("tsr-data-", .local_envir = env)
   withr::local_options(TweetScraperR.data_dir = d, TweetScraperR.wait_timeout = 0, .local_envir = env)
   d
 }
@@ -136,7 +135,7 @@ test_that("checkAccountsX explica un fallo de conexion por proxy sin desactivar 
     list(ok = FALSE, error = "page.goto: net::ERR_PROXY_CONNECTION_FAILED at https://x.com/home")
   })
 
-  utils::capture.output(out <- checkAccountsX())
+  expect_silent(out <- suppressMessages(checkAccountsX()))
 
   expect_true(is.na(out$valida))
   expect_match(out$motivo, "proxy \\(ERR_PROXY_CONNECTION_FAILED\\)")
@@ -145,7 +144,7 @@ test_that("checkAccountsX explica un fallo de conexion por proxy sin desactivar 
 
 test_that("addAccountsX lee CSV de Excel en espanol (separador ';' y BOM)", {
   local_pool()
-  f <- tempfile(fileext = ".csv")
+  f <- withr::local_tempfile(fileext = ".csv")
   writeBin(c(as.raw(c(0xEF, 0xBB, 0xBF)), charToRaw("account;auth_token;ct0\r\nc1;T1;C1\r\nc2;T2;C2\r\n")), f)
 
   suppressMessages(addAccountsX(f))
@@ -164,7 +163,7 @@ test_that("setupAccountsX vuelve a pedir el proxy si es invalido", {
     .ask_secret = function(prompt) "auth_token=T; ct0=C"
   )
 
-  utils::capture.output(suppressMessages(setupAccountsX(validate = FALSE)))
+  expect_silent(suppressMessages(setupAccountsX(validate = FALSE)))
 
   expect_equal(accountsX()$proxy, "http://u:p@h.com:8080")
 })
@@ -192,7 +191,7 @@ test_that("checkAccountsX desactiva sesiones vencidas, reactiva las validas y re
     respuestas[[sub("\\.json$", "", basename(params$storageStatePath))]]
   })
 
-  utils::capture.output(out <- checkAccountsX())
+  expect_silent(out <- suppressMessages(checkAccountsX()))
 
   expect_equal(out$valida, c(TRUE, FALSE))
   acc <- accountsX()
@@ -217,7 +216,7 @@ test_that("la misma cuenta de X cargada dos veces se reescribe: queda la sesion 
     list(ok = TRUE, valid = TRUE, screenName = if (grepl("viejo", params$storageStatePath)) "ana" else "ANA")
   })
 
-  expect_message(utils::capture.output(checkAccountsX()), "\"nuevo\" reemplaza a \"viejo\"")
+  expect_message(checkAccountsX(), "\"nuevo\" reemplaza a \"viejo\"")
 
   acc <- accountsX()
   expect_equal(acc$cuenta, "nuevo")
@@ -239,7 +238,7 @@ test_that("setupAccountsX carga y valida las cuentas que se van ingresando por c
     }
   )
 
-  utils::capture.output(suppressMessages(setupAccountsX()))
+  expect_silent(suppressMessages(setupAccountsX()))
 
   acc <- accountsX()
   expect_setequal(acc$cuenta, c("cuenta2", "cuenta3"))
@@ -349,4 +348,39 @@ test_that("si todas las cuentas quedan en pausa se devuelve lo parcial con un av
     "en pausa", class = "tsr_partial_harvest"
   )
   expect_equal(res[[1]]$bodies, "{1}")
+})
+
+test_that("sin directorio elegido no se crea un pool", {
+  withr::local_options(list(TweetScraperR.data_dir = NULL))
+  expect_error(accountsX(), "data_dir")
+})
+
+test_that("consultar un pool vacio no escribe y solo una importacion crea la base", {
+  wd <- withr::local_tempdir()
+  home <- withr::local_tempdir()
+  withr::local_dir(wd)
+  withr::local_envvar(c(R_USER_DATA_DIR = home))
+  pool <- file.path(withr::local_tempdir(), "privado")
+  withr::local_options(TweetScraperR.data_dir = pool)
+  expect_equal(nrow(accountsX()), 0L)
+  expect_false(dir.exists(pool))
+  expect_error(importSessionX("ejemplo", "ejemplo", proxy = "invalido"), "proxy")
+  expect_false(dir.exists(pool))
+  add_account("ejemplo")
+  expect_true(file.exists(file.path(pool, "accounts.sqlite")))
+  expect_true(file.exists(file.path(pool, "sessions", "ejemplo.json")))
+  expect_equal(accountsX()$cuenta, "ejemplo")
+  for (ruta in c(home, wd)) {
+    expect_length(list.files(ruta, all.files = TRUE, no.. = TRUE), 0L)
+  }
+})
+
+test_that("una ruta vacia o ausente no habilita la escritura de sesiones", {
+  d <- withr::local_tempdir()
+  withr::local_dir(d)
+  for (ruta in list(NULL, "", " ", NA_character_, character())) {
+    withr::local_options(TweetScraperR.data_dir = ruta)
+    expect_error(importSessionX("ejemplo", "ejemplo"), "data_dir")
+  }
+  expect_length(list.files(d, all.files = TRUE, no.. = TRUE), 0L)
 })

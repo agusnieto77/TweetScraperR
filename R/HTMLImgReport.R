@@ -46,11 +46,16 @@
 #' }
 #'
 #' @examples
-#' \dontrun{
-#' # Asumiendo que tienes un data frame llamado 'resultados_analisis'
-#' HTMLImgReport(resultados_analisis,
-#'               output_file = file.path(tempdir(), "visualizacion_imagenes.html"))
-#' }
+#' resultados <- data.frame(
+#'   clasificacion = "Logotipo", descripcion = "Logo de R",
+#'   palabras_clave = "R, software", contiene_texto = TRUE, texto_contenido = "R",
+#'   contenido_discriminatorio = FALSE, contenido_violento = FALSE,
+#'   contenido_pornografico = FALSE, contenido_inapropiado = FALSE,
+#'   img = file.path(R.home("doc"), "html", "Rlogo.svg")
+#' )
+#' archivo <- tempfile(fileext = ".html")
+#' HTMLImgReport(resultados, output_file = archivo)
+#' unlink(archivo)
 #'
 #' @importFrom htmltools tags div img h5 p span strong save_html HTML
 #'

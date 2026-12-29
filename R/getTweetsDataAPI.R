@@ -16,7 +16,7 @@
 #' importada con [importSessionX()].
 #'
 #' @param urls_tweets Vector de URLs de tweets (formato https://x.com/u/status/123).
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -24,11 +24,21 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getTweetsDataAPI("https://x.com/sanchezcastejon/status/2111426246517072370")
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getTweetsDataAPI("https://x.com/sanchezcastejon/status/2111426246517072370")
+#'   })
 #' }
-getTweetsDataAPI <- function(urls_tweets, dir = getwd(), save = FALSE) {
+#' }
+getTweetsDataAPI <- function(urls_tweets, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(urls_tweets) || !length(urls_tweets)) {
     stop("Necesito al menos una URL de tweet.")
   }
@@ -54,7 +64,7 @@ getTweetsDataAPI <- function(urls_tweets, dir = getwd(), save = FALSE) {
     } else {
       warning("No se pudo recuperar el tweet: ", urls_tweets[k])
     }
-    cat("Procesado:", urls_tweets[k], "\n")
+    message(paste("Procesado:", urls_tweets[k]))
   }
   tweets <- if (length(rows)) dplyr::bind_rows(rows) else tibble::tibble()
   .save_rds(tweets, dir, "api_tweets_data", save = save)

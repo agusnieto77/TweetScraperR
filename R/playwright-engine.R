@@ -16,64 +16,22 @@
 
 #' Directorio del motor Node
 #' @noRd
-#' @description Prioridad: cache persistente fuera de la libreria de R (que
-#'   sobrevive a las reinstalaciones del paquete, evitando perder node_modules
-#'   en cada `R CMD INSTALL`), con fallback a inst/node del paquete. En ambos
-#'   casos exige que el motor tenga sus dependencias de npm ya instaladas. El
-#'   cache se mantiene al dia con el paquete instalado via `.pw_sync_engine()`.
 .pw_engine_dir <- function() {
-  d <- .pw_cache_dir(create = FALSE)
-  if (file.exists(file.path(d, "tsr-engine.js")) &&
-      dir.exists(file.path(d, "node_modules"))) {
-    .pw_sync_engine(system.file("node", package = "TweetScraperR"), d)
-    return(d)
+  d <- getOption("TweetScraperR.engine_dir")
+  if (!is.character(d) || length(d) != 1L || is.na(d) || !nzchar(d) ||
+      !dir.exists(file.path(d, "node_modules"))) {
+    stop("Configura TweetScraperR.engine_dir con la carpeta del motor instalado. ",
+         "Consulta ?checkPlaywrightEngine.", call. = FALSE)
   }
-  d <- system.file("node", package = "TweetScraperR")
-  if (nzchar(d) && dir.exists(d) &&
-      dir.exists(file.path(d, "node_modules"))) {
-    return(d)
+  src <- system.file("node", package = "TweetScraperR", mustWork = TRUE)
+  for (f in c("tsr-engine.js", "package.json")) {
+    target <- file.path(d, f)
+    if (!file.exists(target) ||
+        !identical(readLines(target, warn = FALSE), readLines(file.path(src, f), warn = FALSE))) {
+      stop("Motor incompleto o desactualizado: ", f, ". Consulta ?checkPlaywrightEngine.",
+           call. = FALSE)
+    }
   }
-  stop("El motor Node/Playwright no est\u00e1 instalado (falta node_modules). ",
-       "Corre installPlaywrightEngine() una vez por m\u00e1quina.")
-}
-
-#' Actualiza el tsr-engine.js del cache si cambio el del paquete
-#'
-#' Solo copia el script: si tambien cambio package.json (dependencias de npm
-#' nuevas), el script nuevo podria no funcionar con el node_modules del cache,
-#' asi que se mantiene el motor viejo y se avisa que hay que reinstalarlo.
-#'
-#' @param pkg_dir Directorio inst/node del paquete instalado.
-#' @param cache_dir Directorio del motor en cache.
-#' @return Invisiblemente, TRUE si el cache quedo al dia.
-#' @noRd
-.pw_sync_engine <- function(pkg_dir, cache_dir) {
-  # Compara por lineas: segun como se instalo el paquete los archivos pueden
-  # venir con finales CRLF o LF y un md5 los daria por distintos.
-  same <- function(f) {
-    a <- file.path(pkg_dir, f)
-    b <- file.path(cache_dir, f)
-    !file.exists(a) || (utils::file_test("-f", b) && identical(readLines(a, warn = FALSE), readLines(b, warn = FALSE)))
-  }
-  if (!nzchar(pkg_dir) || same("tsr-engine.js")) return(invisible(TRUE))
-  if (!same("package.json")) {
-    warning("El motor Playwright del paquete cambi\u00f3 sus dependencias; se sigue usando la versi\u00f3n anterior. ",
-            "Corr\u00e9 installPlaywrightEngine() para actualizarlo.", call. = FALSE)
-    return(invisible(FALSE))
-  }
-  ok <- suppressWarnings(file.copy(file.path(pkg_dir, "tsr-engine.js"), cache_dir, overwrite = TRUE))
-  if (!isTRUE(ok)) {
-    warning("No se pudo actualizar el motor Playwright en ", cache_dir, "; se sigue usando la versi\u00f3n anterior. ",
-            "Corr\u00e9 installPlaywrightEngine() para actualizarlo.", call. = FALSE)
-  }
-  invisible(isTRUE(ok))
-}
-
-#' Directorio persistente del motor (cache del usuario)
-#' @noRd
-.pw_cache_dir <- function(create = TRUE) {
-  d <- file.path(tools::R_user_dir("TweetScraperR", "cache"), "node")
-  if (create && !dir.exists(d)) dir.create(d, recursive = TRUE)
   d
 }
 
@@ -176,8 +134,8 @@
 #' usuarixs, el tiempo transcurrido y el ultimo tweet recibido. Devuelve NULL
 #' si la consola no soporta redibujar lineas (Rscript, knitr, logs).
 #' @noRd
-.pw_progress <- function() {
-  if (!interactive() || !cli::is_dynamic_tty(stdout())) return(NULL)
+.pw_progress <- function(enabled = interactive() && cli::is_dynamic_tty(stderr())) {
+  if (!enabled) return(NULL)
   frames <- cli::get_spinner(if (cli::is_utf8_output()) "dots" else "line")$frames
   t0 <- Sys.time()
   i <- 0L
@@ -222,12 +180,12 @@
         status
       ), collapse = "  ")
       w <- max(20L, cli::console_width() - 1L)
-      cat("\r", cli::ansi_align(cli::ansi_strtrim(line, w), w), sep = "")
+      message("\r", cli::ansi_align(cli::ansi_strtrim(line, w), w), appendLF = FALSE)
       utils::flush.console()
       drawn <<- TRUE
     },
     clear = function() {
-      if (drawn) cat("\r", strrep(" ", max(20L, cli::console_width() - 1L)), "\r", sep = "")
+      if (drawn) message("\r", strrep(" ", max(20L, cli::console_width() - 1L)), "\r", appendLF = FALSE)
       drawn <<- FALSE
     }
   )
@@ -262,7 +220,8 @@
 .pw_harvest_with <- function(acc, op, params) {
   done <- FALSE
   on.exit(if (!done) .pool_release(acc$username, op), add = TRUE)
-  res <- .pw_call("harvest", params, timeout = 900, simplify = FALSE, progress = TRUE)
+  res <- .pw_call("harvest", params, timeout = 900, simplify = FALSE,
+                  progress = getOption("TweetScraperR.progress", FALSE))
   done <- TRUE
   res
 }
@@ -415,13 +374,25 @@
 #'
 #' Ejecuta el comando `doctor` del motor y devuelve la informacion de versiones.
 #'
+#' @details El paquete no instala ni actualiza software. Con Node.js (>= 18)
+#'   y npm disponibles, localiza los archivos del motor con
+#'   `system.file("node", package = "TweetScraperR")`. Copia `package.json`
+#'   y `tsr-engine.js` a un directorio propio, fuera del paquete. Desde una
+#'   terminal en ese directorio, ejecuta `npm install` (incluye Chromium).
+#'   En R, configura `options(TweetScraperR.engine_dir = ruta_del_motor)`.
+#'   Si el paquete indica que el motor esta desactualizado, repite estos pasos.
+#'   Para mostrar el progreso interactivo usa `options(TweetScraperR.progress = TRUE)`.
+#'
 #' @return Invisiblemente, una lista con `ok`, version de Playwright, version
 #'   de Node y ruta de Chromium. Lanza un error si el motor no responde.
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' checkPlaywrightEngine()
+#' \donttest{
+#' # Requiere el motor ya instalado.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true") {
+#'   checkPlaywrightEngine()
+#' }
 #' }
 checkPlaywrightEngine <- function() {
   res <- .pw_call("doctor", list(), timeout = 60)
@@ -430,51 +401,6 @@ checkPlaywrightEngine <- function() {
   }
   message("Motor Playwright OK \u2014 Playwright ", res$playwright, " | Node ", res$node)
   invisible(res)
-}
-
-#' Instalar el motor Node/Playwright (npm install + navegador)
-#'
-#' Copia el motor (`inst/node`) a la carpeta de cache del usuario
-#' (`tools::R_user_dir("TweetScraperR", "cache")`) y ejecuta alli
-#' `npm install`, que instala 'Playwright', 'playwright-extra' y su plugin
-#' 'stealth' (ajustes de compatibilidad para que el navegador automatizado se
-#' presente como un 'Chromium' de escritorio estandar) y descarga el navegador
-#' 'Chromium'. Nada de esto ocurre al instalar el paquete: hay que llamar a esta
-#' funcion explicitamente, una vez por maquina, antes de usar las funciones de
-#' recoleccion. Requiere 'Node.js' (>= 18) con 'npm' y conexion a internet.
-#'
-#' @param npm Ruta al binario de npm (por defecto "npm" del PATH).
-#'
-#' @return Invisiblemente, el codigo de salida de npm (0 si todo salio bien).
-#' @export
-#'
-#' @examples
-#' \dontrun{
-#' installPlaywrightEngine()
-#' }
-installPlaywrightEngine <- function(npm = "npm") {
-  if (Sys.which(npm) == "" && !file.exists(npm)) {
-    stop("No se encontr\u00f3 npm. Instal\u00e1 Node.js (>= 18), que incluye npm.")
-  }
-  dir <- .pw_cache_dir()
-  src <- system.file("node", package = "TweetScraperR")
-  if (!nzchar(src) || !dir.exists(src)) {
-    stop("No se encontr\u00f3 el c\u00f3digo del motor (inst/node) en el paquete instalado.")
-  }
-  for (f in c("tsr-engine.js", "package.json")) {
-    fp <- file.path(src, f)
-    if (file.exists(fp)) {
-      ok <- file.copy(fp, dir, overwrite = TRUE)
-      if (!ok) stop("No se pudo copiar el motor a ", dir)
-    }
-  }
-  message("Instalando el motor Playwright en ", dir, " (esto puede tardar)...")
-  status <- system2(npm, args = c("install", "--prefix", shQuote(dir)), stdout = "", stderr = "")
-  if (!identical(status, 0L)) {
-    stop("npm install fall\u00f3 (c\u00f3digo ", status, ").")
-  }
-  message("Motor Playwright instalado.")
-  invisible(status)
 }
 
 #' Iniciar sesion en X/Twitter con Playwright y guardar la sesion
@@ -506,9 +432,15 @@ installPlaywrightEngine <- function(npm = "npm") {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' loginX(xuser = "mi_usuario", xpass = Sys.getenv("TWITTER_PASS"),
-#'        headless = FALSE)
+#' \donttest{
+#' if (interactive() && requireNamespace("withr", quietly = TRUE) &&
+#'     Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("TWITTER_USER")) && nzchar(Sys.getenv("TWITTER_PASS"))) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     loginX(headless = FALSE)
+#'   })
+#' }
 #' }
 loginX <- function(xuser = Sys.getenv("TWITTER_USER", Sys.getenv("USER")),
                    xpass = Sys.getenv("TWITTER_PASS", Sys.getenv("PASS")),

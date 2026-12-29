@@ -95,8 +95,8 @@ test_that("una conversacion con consultas fallidas queda pendiente", {
 
 test_that("con una sola conversacion se muestra el avance por ventana; con varias, no", {
   local_fake_threads()
-  una <- utils::capture.output(suppressMessages(getTweetsThreadsAPI(conv_ids[["a"]])))
-  varias <- utils::capture.output(suppressMessages(getTweetsThreadsAPI(unname(conv_ids))))
+  una <- testthat::capture_messages(getTweetsThreadsAPI(conv_ids[["a"]]))
+  varias <- testthat::capture_messages(getTweetsThreadsAPI(unname(conv_ids)))
 
   expect_true(any(grepl(" -> .*tweets, .*nuevos", una)))
   expect_false(any(grepl(" -> ", varias)))

@@ -10,9 +10,12 @@
 #' Directorio de datos del paquete (sesiones y base del pool)
 #' @noRd
 .tsr_data_dir <- function() {
-  d <- getOption("TweetScraperR.data_dir", tools::R_user_dir("TweetScraperR", "data"))
-  if (!dir.exists(d)) dir.create(d, recursive = TRUE)
-  d
+  d <- getOption("TweetScraperR.data_dir")
+  if (!is.character(d) || length(d) != 1L || is.na(d) || !nzchar(trimws(d))) {
+    stop("Elige una carpeta privada para las sesiones con options(TweetScraperR.data_dir = ...).",
+         call. = FALSE)
+  }
+  path.expand(d)
 }
 
 #' Ruta de la sesion de una sola cuenta de las versiones previas al pool
@@ -23,8 +26,9 @@
 #' @noRd
 .pool_session_path <- function(account) {
   d <- file.path(.tsr_data_dir(), "sessions")
-  if (!dir.exists(d)) dir.create(d, recursive = TRUE)
-  file.path(d, paste0(gsub("[^A-Za-z0-9_.-]", "_", account), ".json"))
+  if (!dir.exists(d)) dir.create(d, recursive = TRUE, mode = "0700", showWarnings = FALSE)
+  if (!dir.exists(d)) stop("No se pudo crear la carpeta de sesiones: ", d, call. = FALSE)
+  file.path(normalizePath(d, winslash = "/"), paste0(gsub("[^A-Za-z0-9_.-]", "_", account), ".json"))
 }
 
 #' Tiempo maximo que una cuenta queda tomada mientras se usa
@@ -45,8 +49,12 @@
 
 #' Abre la base del pool (creandola y migrandola si hace falta) y ejecuta f(con)
 #' @noRd
-.pool_with <- function(f) {
-  con <- DBI::dbConnect(RSQLite::SQLite(), file.path(.tsr_data_dir(), "accounts.sqlite"))
+.pool_with <- function(f, create = FALSE) {
+  db <- file.path(.tsr_data_dir(), "accounts.sqlite")
+  # Consultar un pool vacio no debe crear carpetas ni una base en disco.
+  # Una sesion anterior se migra solo dentro de la carpeta elegida.
+  if (!create && !file.exists(db) && !file.exists(.pw_state_path())) db <- ":memory:"
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
   on.exit(DBI::dbDisconnect(con), add = TRUE)
   # Otra sesion de R escribiendo: esperar en lugar de fallar con "database is locked".
   DBI::dbExecute(con, "PRAGMA busy_timeout = 10000")
@@ -111,7 +119,7 @@
         error_msg  = NULL",
       params = list(u = account, s = state_path, p = .pool_na(proxy),
                     ua = .pool_na(user_agent), now = .pool_now()))
-  })
+  }, create = TRUE)
   invisible(account)
 }
 
@@ -285,9 +293,12 @@
 #' La via recomendada para autenticarse es iniciar sesion a mano en tu
 #' navegador habitual y pasarle a esta funcion las cookies `auth_token` y `ct0`
 #' de tu sesion (las encontras en DevTools -> Application/Almacenamiento ->
-#' Cookies -> x.com). La sesion queda guardada en el pool de cuentas (en
-#' `tools::R_user_dir("TweetScraperR", "data")`) y todas las funciones de
-#' recoleccion la reusan sin volver a loguearse.
+#' Cookies -> x.com). Todas las funciones de recoleccion reutilizan la sesion.
+#'
+#' Antes de importar cuentas, elegi una carpeta privada con
+#' `options(TweetScraperR.data_dir = ruta)`. No hay ruta predeterminada.
+#' Para conservar las cuentas, usa la misma carpeta al volver a abrir R.
+#' Para una prueba temporal, usa una subcarpeta de `tempdir()`.
 #'
 #' Importando varias cuentas propias (con distintos `account`) se arma un
 #' **pool** que distribuye la carga de trabajo entre ellas: cada cuenta respeta
@@ -312,10 +323,13 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' importSessionX(cookies = "auth_token=...; ct0=...", account = "cuenta2",
-#'                proxy = "http://usuario:clave@host:8080")
+#' if (requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     importSessionX(auth_token = "ejemplo", ct0 = "ejemplo")
+#'     importSessionX(cookies = "auth_token=abc; ct0=def", account = "cuenta2")
+#'     accountsX()
+#'   })
 #' }
 importSessionX <- function(auth_token, ct0, account = "default", proxy = NULL, cookies = NULL) {
   if (!is.null(cookies)) {
@@ -328,8 +342,8 @@ importSessionX <- function(auth_token, ct0, account = "default", proxy = NULL, c
     stop("Necesito ambos valores: auth_token y ct0 (cookies de x.com).")
   }
   if (!nzchar(account)) stop("Necesito un nombre de cuenta.")
-  state <- .pw_or(.pool_state_of(account), .pool_session_path(account))
   proxy <- .check_proxy(proxy)
+  state <- .pw_or(.pool_state_of(account), .pool_session_path(account))
   if (is.na(proxy)) proxy <- NULL
   .write_session(auth_token, ct0, state)
   .pool_upsert(account, state, proxy = proxy)
@@ -358,10 +372,14 @@ importSessionX <- function(auth_token, ct0, account = "default", proxy = NULL, c
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' # cuentas.csv: account,auth_token,ct0,proxy
-#' addAccountsX("cuentas.csv")
-#' accountsX()
+#' if (requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     cuentas <- data.frame(account = c("a", "b"), auth_token = c("abc", "def"),
+#'                           ct0 = c("123", "456"))
+#'     addAccountsX(cuentas)
+#'     accountsX()
+#'   })
 #' }
 addAccountsX <- function(accounts) {
   if (is.character(accounts)) {
@@ -410,16 +428,19 @@ addAccountsX <- function(accounts) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' setupAccountsX()
+#' if (interactive() && requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     setupAccountsX(validate = FALSE)
+#'   })
 #' }
 setupAccountsX <- function(validate = TRUE) {
   if (!.is_interactive()) {
     stop("setupAccountsX() es interactiva: ejecutala en la consola de R. ",
          "En scripts, usa importSessionX() o addAccountsX().")
   }
-  cat("Carga de cuentas de X. Para cada una, copia las cookies auth_token y ct0 de x.com\n",
-      "(F12 -> Application -> Cookies). Deja el nombre en blanco para terminar.\n\n", sep = "")
+  message("Carga de cuentas de X. Para cada una, copia las cookies auth_token y ct0 de x.com\n",
+      "(F12 -> Application -> Cookies). Deja el nombre en blanco para terminar.\n")
   repeat {
     account <- trimws(.ask_line("Nombre de la cuenta (Enter para terminar): "))
     if (!nzchar(account)) break
@@ -459,7 +480,7 @@ setupAccountsX <- function(validate = TRUE) {
     checkAccountsX(pendientes)
     acc <- accountsX()
   }
-  cat("Pool: ", sum(acc$activa), " cuenta(s) activa(s) de ", nrow(acc), ".\n", sep = "")
+  message("Pool: ", sum(acc$activa), " cuenta(s) activa(s) de ", nrow(acc), ".")
   invisible(acc)
 }
 
@@ -467,6 +488,8 @@ setupAccountsX <- function(validate = TRUE) {
 #'
 #' Lista las cuentas importadas con [importSessionX()], si estan activas, en
 #' pausa (y hasta cuando) por endpoint, y cuantas respuestas aportaron.
+#' Primero configura `TweetScraperR.data_dir` como en [importSessionX()].
+#' Consultar un pool vacio no crea una base de datos en disco.
 #'
 #' @return Un tibble con una fila por cuenta y columnas: cuenta, usuario_x
 #'   (@usuario real, lo completa [checkAccountsX()]), activa, pausas (endpoints
@@ -475,8 +498,11 @@ setupAccountsX <- function(validate = TRUE) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' accountsX()
+#' if (requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     accountsX()
+#'   })
 #' }
 accountsX <- function() {
   r <- .pool_with(function(con) DBI::dbGetQuery(con, "SELECT * FROM accounts ORDER BY active DESC, username"))
@@ -522,9 +548,15 @@ accountsX <- function() {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(cookies = Sys.getenv("X2_COOKIES"), account = "cuenta2")
-#' checkAccountsX()
+#' \donttest{
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" && nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     checkAccountsX()
+#'   })
+#' }
 #' }
 checkAccountsX <- function(accounts = NULL) {
   r <- .pool_with(function(con) {
@@ -538,7 +570,7 @@ checkAccountsX <- function(accounts = NULL) {
     proxy <- .pool_proxy(acc)
     if (!is.null(proxy)) params$proxy <- proxy
     if (!is.na(acc$user_agent)) params$userAgent <- acc$user_agent
-    cat("Validando \"", acc$username, "\"...\n", sep = "")
+    message("Validando \"", acc$username, "\"...\n")
     res <- .pw_call("whoami", params, timeout = 120)
     valida <- NA
     usuario <- NA_character_
@@ -624,8 +656,12 @@ checkAccountsX <- function(accounts = NULL) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' removeAccountX("cuenta2")
+#' if (requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+#'     removeAccountX("cuenta2")
+#'   })
 #' }
 removeAccountX <- function(accounts) {
   n <- 0L
@@ -653,8 +689,12 @@ removeAccountX <- function(accounts) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' reactivateAccountX("cuenta2")
+#' if (requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+#'     reactivateAccountX("cuenta2")
+#'   })
 #' }
 reactivateAccountX <- function(accounts) {
   n <- .pool_with(function(con) {
@@ -701,9 +741,13 @@ reactivateAccountX <- function(accounts) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' setProxyX("cuenta2", "http://usuario:clave@gate.proveedor.com:10000")
-#' setProxyX("cuenta2", NULL)   # quitarlo
+#' if (requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+#'     setProxyX("cuenta2", "http://proxy.example.org:8080", validate = FALSE)
+#'     setProxyX("cuenta2", NULL, validate = FALSE)
+#'   })
 #' }
 setProxyX <- function(accounts, proxy, validate = TRUE) {
   if (missing(accounts) || !length(accounts)) stop("Necesito al menos una cuenta.")
@@ -729,8 +773,12 @@ setProxyX <- function(accounts, proxy, validate = TRUE) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' resetLocksX()
+#' if (requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+#'     importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+#'     resetLocksX()
+#'   })
 #' }
 resetLocksX <- function() {
   invisible(.pool_with(function(con) DBI::dbExecute(con, "UPDATE accounts SET locks = '{}'")))

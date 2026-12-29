@@ -59,7 +59,7 @@
 #' @param db Ruta a una base `.sqlite`. Si no existe se crea; si existe, se
 #'   continua la captura guardada en ella. Por defecto NULL.
 #' @param dir Directorio donde se crea la base cuando `save = TRUE` y no se
-#'   pasa `db`. Por defecto el de trabajo.
+#'   pasa `db`. Obligatorio para guardar.
 #' @param save Logico. Si TRUE y no se pasa `db`, crea una base nueva
 #'   `api_live_<consulta>_<fecha>.sqlite` en `dir`. Por defecto FALSE: se usa
 #'   una base temporal que se borra al terminar.
@@ -70,14 +70,24 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' # Una hora de captura, una ronda cada 5 minutos, guardando en cada ronda
-#' vivo <- getTweetsLiveAPI("#RStats", interval = 300, duration = 3600, save = TRUE)
+#' \donttest{
+#' # Requiere el motor configurado y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(TweetScraperR.data_dir = carpeta)
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     vivo <- getTweetsLiveAPI("#RStats", interval = 60, duration = 120,
+#'                              dir = carpeta, save = TRUE)
+#'   })
+#' }
 #' }
 getTweetsLiveAPI <- function(search = "#RStats", interval = 300, duration = 3600,
                              n_tweets = 100, max_tweets = Inf,
-                             db = NULL, dir = getwd(), save = FALSE) {
+                             db = NULL, dir = NULL, save = FALSE) {
+  if (is.null(db) && save) .require_output_dir(dir)
   if (!is.numeric(interval) || length(interval) != 1L || is.na(interval) || interval < 60) {
     stop("`interval` debe ser un numero de segundos >= 60.", call. = FALSE)
   }
@@ -94,7 +104,7 @@ getTweetsLiveAPI <- function(search = "#RStats", interval = 300, duration = 3600
       stop("La base ", where$path, " es de otra descarga (", meta$`function`, ": \"",
            meta$search, "\").", call. = FALSE)
     }
-    cat("Continuando captura guardada en ", where$path, "\n", sep = "")
+    message("Continuando captura guardada en ", where$path)
   } else {
     .store_set_meta(con, list(`function` = "live", search = search,
                               version = as.character(utils::packageVersion("TweetScraperR"))))
@@ -102,8 +112,8 @@ getTweetsLiveAPI <- function(search = "#RStats", interval = 300, duration = 3600
 
   inicio <- .live_now()
   fin <- inicio + duration
-  cat("Captura en vivo de: ", search, " (cada ", interval, " s hasta las ",
-      format(fin, "%H:%M:%S"), ")\n", sep = "")
+  message("Captura en vivo de: ", search, " (cada ", interval, " s hasta las ",
+      format(fin, "%H:%M:%S"), ")")
 
   last_id <- .store_max_id(con)
   ronda <- 0L
@@ -111,13 +121,10 @@ getTweetsLiveAPI <- function(search = "#RStats", interval = 300, duration = 3600
     repeat {
       ronda <- ronda + 1L
       q <- if (is.null(last_id)) search else paste0(search, " since_id:", last_id)
-      # El cat() de cada busqueda se descarta: el progreso es la linea por ronda.
+      # El progreso de cada busqueda se descarta: el progreso es la linea por ronda.
       nuevos <- tryCatch(
         {
-          utils::capture.output(
-            r <- getTweetsSearchAPI(q, n_tweets = n_tweets, product = "Latest", save = FALSE)
-          )
-          r
+          suppressMessages(getTweetsSearchAPI(q, n_tweets = n_tweets, product = "Latest", save = FALSE))
         },
         error = function(e) {
           message("Ronda ", ronda, " fallida (se reintenta en la proxima): ", conditionMessage(e))
@@ -134,17 +141,17 @@ getTweetsLiveAPI <- function(search = "#RStats", interval = 300, duration = 3600
         n_nuevos <- .store_add(con, nuevos)
       }
       total <- .store_count(con)
-      cat(format(.live_now(), "%H:%M:%S"), " | ronda ", ronda, ": ", n_nuevos,
-          " nuevos | total: ", total, "\n", sep = "")
+      message(format(.live_now(), "%H:%M:%S"), " | ronda ", ronda, ": ", n_nuevos,
+          " nuevos | total: ", total)
       if (total >= max_tweets) break
       espera <- min(interval, as.numeric(difftime(fin, .live_now(), units = "secs")))
       if (espera <= 0) break
       .live_sleep(espera)
     }
-  }, interrupt = function(e) cat("Captura interrumpida.\n"))
+  }, interrupt = function(e) message("Captura interrumpida."))
 
   tweets <- .store_read(con)
-  cat("Captura terminada:", nrow(tweets), "tweets en", ronda, "rondas.\n")
-  if (!where$temp) cat("Guardado en ", where$path, "\n", sep = "")
+  message(paste("Captura terminada:", nrow(tweets), "tweets en", ronda, "rondas."))
+  if (!where$temp) message("Guardado en ", where$path)
   tweets
 }

@@ -25,8 +25,14 @@ reescribe: queda la agregada mas recientemente, con las pausas y
 estadisticas de ambas.
 }
 \examples{
-\dontrun{
-importSessionX(cookies = Sys.getenv("X2_COOKIES"), account = "cuenta2")
-checkAccountsX()
+\donttest{
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" && nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    checkAccountsX()
+  })
+}
 }
 }

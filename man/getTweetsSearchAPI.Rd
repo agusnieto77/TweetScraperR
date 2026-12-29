@@ -10,7 +10,7 @@ getTweetsSearchAPI(
   product = c("Latest", "Top", "Media"),
   since = NULL,
   until = NULL,
-  dir = getwd(),
+  dir = NULL,
   save = FALSE
 )
 }
@@ -31,7 +31,7 @@ getTweetsSearchAPI(
 \item{until}{Hasta cuando (opcional), mismos formatos que \code{since}. Un dia
 incluye ese dia completo (UTC); se traduce a \verb{until_time:}.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -49,9 +49,18 @@ JSON: texto completo, fecha exacta y metricas (respuestas, retweets, citas,
 me gusta, vistas). Requiere una sesion importada con \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-tw <- getTweetsSearchAPI("#RStats", n_tweets = 100)
-getTweetsSearchAPI("from:NASA artemis", product = "Top")
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    tw <- getTweetsSearchAPI("#RStats", n_tweets = 100)
+    getTweetsSearchAPI("from:NASA artemis", product = "Top")
+  })
+}
 }
 }

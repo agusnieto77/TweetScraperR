@@ -4,7 +4,7 @@
 \alias{getListMembersAPI}
 \title{Get the Members of an X List via the X API (experimental)}
 \usage{
-getListMembersAPI(list_id, n_users = 100, dir = getwd(), save = FALSE)
+getListMembersAPI(list_id, n_users = 100, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{list_id}{Id numerico de la lista o su URL
@@ -12,7 +12,7 @@ getListMembersAPI(list_id, n_users = 100, dir = getwd(), save = FALSE)
 
 \item{n_users}{Numero maximo de usuarixs a recuperar. Por defecto 100.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -29,8 +29,17 @@ GraphQL interna de X} (ListMembers). Requiere una sesion importada con
 \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getListMembersAPI("53645372")
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getListMembersAPI("53645372")
+  })
+}
 }
 }

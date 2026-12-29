@@ -4,29 +4,11 @@
 \alias{installAgentSkill}
 \title{Install the TweetScraperR Skill for AI Agents}
 \usage{
-installAgentSkill(
-  agent = "posit",
-  scope = c("user", "project"),
-  path = NULL,
-  overwrite = FALSE
-)
+installAgentSkill(path, overwrite = FALSE)
 }
 \arguments{
-\item{agent}{Agente(s) destino. Uno o más de:
-\itemize{
-\item \code{"posit"} (por defecto): Posit Assistant,
-\verb{.posit/assistant/skills/}.
-\item \code{"agents"}: ubicación genérica del estándar Agent Skills,
-\verb{.agents/skills/} (también la lee Posit Assistant, Codex y otros).
-\item \code{"claude"}: Claude Code, \verb{.claude/skills/}.
-}}
-
-\item{scope}{\code{"user"} (por defecto) instala en tu carpeta personal, disponible
-en todos los proyectos. \code{"project"} instala en el directorio de trabajo
-actual (raíz del proyecto), solo para ese proyecto.}
-
-\item{path}{Carpeta de skills personalizada. Si se indica, ignora \code{agent} y
-\code{scope} y crea \verb{path/tweetscraperr/}.}
+\item{path}{Carpeta de skills elegida por el usuario. La funcion copia la
+skill a \verb{path/tweetscraperr/}.}
 
 \item{overwrite}{Lógico. Si \code{TRUE} reemplaza una instalación previa de la
 skill (útil tras actualizar el paquete). Por defecto \code{FALSE}.}
@@ -48,22 +30,16 @@ y también la expone como el comando \verb{/tweetscraperr}. Sirve para cualquier
 cliente compatible con Agent Skills.
 }
 \details{
-En Windows la carpeta personal es \verb{\%USERPROFILE\%} (no la carpeta Documentos
-que R usa como \code{~}), que es donde los agentes buscan sus skills. Las versiones
-antiguas de Posit Assistant usaban \verb{~/.positai/skills/}: si tenés una de esas
-versiones, usá \code{path = "~/.positai/skills"} o actualizá el asistente.
+Indica la carpeta de skills del agente que quieras usar.
 
 La skill queda disponible en la siguiente conversación del agente.
 }
 \examples{
-\dontrun{
-# Posit Assistant, para todos los proyectos
-installAgentSkill()
-
-# Posit Assistant y Claude Code, solo en el proyecto actual
-installAgentSkill(c("posit", "claude"), scope = "project")
-
-# Actualizar la skill tras reinstalar el paquete
-installAgentSkill(overwrite = TRUE)
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    destino <- withr::local_tempdir()
+    installAgentSkill(path = destino)
+    installAgentSkill(path = destino, overwrite = TRUE)
+  })
 }
 }

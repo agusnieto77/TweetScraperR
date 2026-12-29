@@ -13,8 +13,21 @@ de Node y ruta de Chromium. Lanza un error si el motor no responde.
 \description{
 Ejecuta el comando \code{doctor} del motor y devuelve la informacion de versiones.
 }
+\details{
+El paquete no instala ni actualiza software. Con Node.js (>= 18)
+y npm disponibles, localiza los archivos del motor con
+\code{system.file("node", package = "TweetScraperR")}. Copia \code{package.json}
+y \code{tsr-engine.js} a un directorio propio, fuera del paquete. Desde una
+terminal en ese directorio, ejecuta \verb{npm install} (incluye Chromium).
+En R, configura \code{options(TweetScraperR.engine_dir = ruta_del_motor)}.
+Si el paquete indica que el motor esta desactualizado, repite estos pasos.
+Para mostrar el progreso interactivo usa \code{options(TweetScraperR.progress = TRUE)}.
+}
 \examples{
-\dontrun{
-checkPlaywrightEngine()
+\donttest{
+# Requiere el motor ya instalado.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true") {
+  checkPlaywrightEngine()
+}
 }
 }

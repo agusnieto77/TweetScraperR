@@ -15,9 +15,14 @@ obtenidas), requests_por_endpoint, ultimo_uso, proxy, error.
 \description{
 Lista las cuentas importadas con \code{\link[=importSessionX]{importSessionX()}}, si estan activas, en
 pausa (y hasta cuando) por endpoint, y cuantas respuestas aportaron.
+Primero configura \code{TweetScraperR.data_dir} como en \code{\link[=importSessionX]{importSessionX()}}.
+Consultar un pool vacio no crea una base de datos en disco.
 }
 \examples{
-\dontrun{
-accountsX()
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    accountsX()
+  })
 }
 }

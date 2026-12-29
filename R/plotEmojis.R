@@ -22,15 +22,13 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' df <- data.frame(emoticones = I(list(
+#' df <- tibble::tibble(emoticones = list(
 #'   c("\U0001F60A", "\U0001F602", "\U0001F602"),
-#'   c("\U0001F60A"),
-#'   c("\U0001F602", "\U0001F60D"),
+#'   c("\U0001F60A", "\U0001F60D"),
 #'   character(0)
-#' )))
-#' plotEmojis(df)
-#' }
+#' ))
+#' grafico <- plotEmojis(df)
+#' grafico$data
 #' 
 
 plotEmojis <- function(

@@ -28,7 +28,7 @@
 #'   URL completa "https://x.com/NASA").
 #' @param n_tweets Numero maximo de tweets a recuperar **por cuenta**. Por
 #'   defecto 40.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -37,17 +37,27 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getTweetsTimelinesAPI(c("elravignani", "NucleoIdaes", "BNMMArgentina"), n_tweets = 100)
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getTweetsTimelinesAPI(c("elravignani", "NucleoIdaes", "BNMMArgentina"), n_tweets = 100)
+#'   })
 #' }
-getTweetsTimelinesAPI <- function(usernames, n_tweets = 40, dir = getwd(), save = FALSE) {
+#' }
+getTweetsTimelinesAPI <- function(usernames, n_tweets = 40, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   if (missing(usernames) || !length(usernames)) {
     stop("Necesito al menos un nombre de usuarix.")
   }
   # Normalizar: aceptar "@handle", "handle" o la URL completa.
   usernames <- .x_handle(usernames)
-  cat("Recolectando timelines de ", length(usernames), " cuentas...\n", sep = "")
+  message("Recolectando timelines de ", length(usernames), " cuentas...\n")
 
   grupos <- .pw_harvest_batch(paste0("https://x.com/", usernames), "UserOriginalsTimeline",
                               max_scrolls = .scrolls_for(n_tweets), n = n_tweets)
@@ -68,7 +78,7 @@ getTweetsTimelinesAPI <- function(usernames, n_tweets = 40, dir = getwd(), save 
     } else {
       warning("Sin tweets para @", usernames[k], " (\u00bfprotegida o inexistente?).")
     }
-    cat("  @", usernames[k], ": ", n_k, " tweets\n", sep = "")
+    message("  @", usernames[k], ": ", n_k, " tweets")
   }
 
   tweets <- if (length(acc)) dplyr::bind_rows(acc) else tibble::tibble()
@@ -76,7 +86,7 @@ getTweetsTimelinesAPI <- function(usernames, n_tweets = 40, dir = getwd(), save 
     tweets <- dplyr::distinct(tweets, tweet_id, .keep_all = TRUE)
     tweets <- tweets[order(tweets$fecha, decreasing = TRUE), , drop = FALSE]
   }
-  cat("Total combinado:", nrow(tweets), "tweets de", length(usernames), "cuentas.\n")
+  message(paste("Total combinado:", nrow(tweets), "tweets de", length(usernames), "cuentas."))
   .save_rds(tweets, dir, "api_timelines", save = save)
   tweets
 }

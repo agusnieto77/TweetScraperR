@@ -16,7 +16,11 @@ Invisiblemente, la cantidad de cuentas eliminadas.
 Borra las cuentas y sus archivos de sesion.
 }
 \examples{
-\dontrun{
-removeAccountX("cuenta2")
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    importSessionX(auth_token = "ejemplo", ct0 = "ejemplo", account = "cuenta2")
+    removeAccountX("cuenta2")
+  })
 }
 }

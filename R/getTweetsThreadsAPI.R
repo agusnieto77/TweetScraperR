@@ -83,7 +83,7 @@
 #' @param db Ruta a una base `.sqlite`. Si no existe se crea; si existe, se
 #'   reanuda el recorrido guardado en ella. Por defecto NULL.
 #' @param dir Directorio donde se crea la base cuando `save = TRUE` y no se
-#'   pasa `db`. Por defecto el de trabajo.
+#'   pasa `db`. Obligatorio para guardar.
 #' @param save Logico. Si TRUE y no se pasa `db`, crea una base nueva
 #'   `api_threads_<fecha>.sqlite` en `dir`. Por defecto FALSE: se usa una base
 #'   temporal que se borra al terminar.
@@ -94,20 +94,30 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' tw <- getTweetsSearchAPI("#RStats", n_tweets = 100)
-#' hilos <- getTweetsThreadsAPI(tw, save = TRUE)
+#' \donttest{
+#' # Requiere el motor configurado y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(TweetScraperR.data_dir = carpeta)
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     tw <- getTweetsSearchAPI("#RStats", n_tweets = 10)
+#'     hilos <- getTweetsThreadsAPI(tw, dir = carpeta, save = TRUE)
+#'   })
+#' }
 #' }
 getTweetsThreadsAPI <- function(tweets = NULL, n_per_window = 900, db = NULL,
-                                dir = getwd(), save = FALSE) {
+                                dir = NULL, save = FALSE) {
+  if (is.null(db) && save) .require_output_dir(dir)
   if (!is.numeric(n_per_window) || length(n_per_window) != 1L || is.na(n_per_window) ||
       n_per_window < 100) {
     stop("`n_per_window` debe ser un numero >= 100.", call. = FALSE)
   }
   ids <- if (!is.null(tweets)) .thread_conversations(tweets)
   if (!is.null(tweets) && !length(ids) && is.null(db)) {
-    cat("No hay conversaciones con respuestas para recorrer.\n")
+    message("No hay conversaciones con respuestas para recorrer.")
     return(tibble::tibble())
   }
   where <- .store_path(db, save, dir, "api_threads")
@@ -129,7 +139,7 @@ getTweetsThreadsAPI <- function(tweets = NULL, n_per_window = 900, db = NULL,
     }
     b0 <- .epoch_time(meta$b0)
     cutoff <- .epoch_time(meta$cutoff)
-    cat("Reanudando recorrido guardado en ", where$path, "\n", sep = "")
+    message("Reanudando recorrido guardado en ", where$path)
   } else {
     if (is.null(ids)) stop("Hace falta `tweets` para empezar un recorrido.", call. = FALSE)
     # El fin del periodo se fija al crear la base: al reanudar no cambia.
@@ -152,7 +162,7 @@ getTweetsThreadsAPI <- function(tweets = NULL, n_per_window = 900, db = NULL,
     message("Aviso: ", viejas, " de ", nrow(pendientes), " conversaciones empezaron hace mas de ",
             .HIST_DENSE_DAYS, " dias: sus respuestas vienen de Destacados y son una muestra, no el total.")
   }
-  cat("Recorriendo ", nrow(pendientes), " conversaciones pendientes\n", sep = "")
+  message("Recorriendo ", nrow(pendientes), " conversaciones pendientes")
 
   incompletas <- character(0)
   tryCatch({
@@ -165,16 +175,16 @@ getTweetsThreadsAPI <- function(tweets = NULL, n_per_window = 900, db = NULL,
       run <- .hist_run(paste0("conversation_id:", id), ventanas, n_per_window, con,
                        mark = FALSE, verbose = nrow(pendientes) == 1L)
       if (run$complete) .store_done(con, pendientes$task_key[[k]]) else incompletas <- c(incompletas, id)
-      cat(k, "/", nrow(pendientes), " | conversacion ", id, ": ", .store_count(con, id),
-          " tweets", if (!run$complete) " (incompleta)", " | total: ", .store_count(con), "\n", sep = "")
+      message(k, "/", nrow(pendientes), " | conversacion ", id, ": ", .store_count(con, id),
+          " tweets", if (!run$complete) " (incompleta)", " | total: ", .store_count(con))
     }
-  }, interrupt = function(e) cat("Recorrido interrumpido.\n"),
+  }, interrupt = function(e) message("Recorrido interrumpido."),
   tsr_search_throttled = function(e) message(conditionMessage(e)))
 
   out <- .store_read(con)
   if (nrow(out)) out <- out[order(out$conversation_id, out$fecha), ]
   quedan <- nrow(.store_plan_pending(con, "conv|"))
-  cat("Recorrido terminado: ", nrow(out), " tweets; ", quedan, " conversaciones pendientes.\n", sep = "")
+  message("Recorrido terminado: ", nrow(out), " tweets; ", quedan, " conversaciones pendientes.")
   if (length(incompletas)) {
     message("Conversaciones con consultas fallidas o incompletas: ", paste(incompletas, collapse = ", "))
   }
@@ -182,6 +192,6 @@ getTweetsThreadsAPI <- function(tweets = NULL, n_per_window = 900, db = NULL,
     message(if (where$temp) "Para poder reanudar, usa `save = TRUE` o `db`." else
       paste0("Reanuda con getTweetsThreadsAPI(db = \"", where$path, "\")."))
   }
-  if (!where$temp) cat("Guardado en ", where$path, "\n", sep = "")
+  if (!where$temp) message("Guardado en ", where$path)
   out
 }

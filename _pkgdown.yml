@@ -8,7 +8,7 @@ template:
 reference:
 - title: "Sesión, pool de cuentas y motor"
   desc: >
-    Instalar el motor de Node.js/Playwright e importar tus sesiones reales de X
+    Comprobar el motor externo de Node.js/Playwright e importar tus sesiones reales de X
     a partir de las cookies del navegador. Con varias cuentas, la recolección
     rota sola cuando una agota el cupo de X.
   contents:
@@ -21,7 +21,6 @@ reference:
   - reactivateAccountX
   - resetLocksX
   - removeAccountX
-  - installPlaywrightEngine
   - checkPlaywrightEngine
   - loginX
 

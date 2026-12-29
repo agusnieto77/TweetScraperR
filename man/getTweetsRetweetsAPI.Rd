@@ -4,14 +4,14 @@
 \alias{getTweetsRetweetsAPI}
 \title{Get the Users Who Retweeted a Tweet via the X API (experimental)}
 \usage{
-getTweetsRetweetsAPI(url, n_users = 100, dir = getwd(), save = FALSE)
+getTweetsRetweetsAPI(url, n_users = 100, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{url}{URL del tweet.}
 
 \item{n_users}{Numero maximo de usuarixs a recuperar. Por defecto 100.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -26,8 +26,17 @@ Recupera lxs usuarixs que repostearon un tweet consultando la \strong{API GraphQ
 interna de X} (Retweeters). Requiere una sesion importada con \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getTweetsRetweetsAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_users = 100)
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getTweetsRetweetsAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_users = 100)
+  })
+}
 }
 }

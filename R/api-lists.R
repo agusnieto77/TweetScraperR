@@ -25,7 +25,7 @@
 #' @param list_id Id numerico de la lista o su URL
 #'   (`https://x.com/i/lists/<id>`).
 #' @param n_tweets Numero maximo de tweets a recuperar. Por defecto 40.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -34,13 +34,23 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getListTweetsAPI("https://x.com/i/lists/53645372", n_tweets = 100)
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getListTweetsAPI("https://x.com/i/lists/53645372", n_tweets = 100)
+#'   })
 #' }
-getListTweetsAPI <- function(list_id, n_tweets = 40, dir = getwd(), save = FALSE) {
+#' }
+getListTweetsAPI <- function(list_id, n_tweets = 40, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   id <- .x_list_id(list_id)
-  cat("Recolectando tweets de la lista ", id, "...\n", sep = "")
+  message("Recolectando tweets de la lista ", id, "...\n")
   docs <- .pw_harvest(paste0("https://x.com/i/lists/", id), "ListLatestTweetsTimeline",
                       max_scrolls = .scrolls_for(n_tweets), n = n_tweets)
   rows <- list()
@@ -54,7 +64,7 @@ getListTweetsAPI <- function(list_id, n_tweets = 40, dir = getwd(), save = FALSE
     tibble::tibble()
   }
   if (nrow(tweets) > n_tweets) tweets <- utils::head(tweets, n_tweets)
-  cat("Tweets \u00fanicos recolectados:", nrow(tweets), "\n")
+  message(paste("Tweets \u00fanicos recolectados:", nrow(tweets)))
   .save_rds(tweets, dir, paste0("api_list_", id), save = save)
   tweets
 }
@@ -72,7 +82,7 @@ getListTweetsAPI <- function(list_id, n_tweets = 40, dir = getwd(), save = FALSE
 #' @param list_id Id numerico de la lista o su URL
 #'   (`https://x.com/i/lists/<id>`).
 #' @param n_users Numero maximo de usuarixs a recuperar. Por defecto 100.
-#' @param dir Directorio de destino del RDS. Por defecto el de trabajo.
+#' @param dir Directorio de destino del RDS. Obligatorio para guardar.
 #' @param save Logico. Si TRUE guarda el resultado en un RDS dentro de `dir`.
 #'   Por defecto FALSE: no se escribe ningun archivo.
 #'
@@ -81,13 +91,23 @@ getListTweetsAPI <- function(list_id, n_tweets = 40, dir = getwd(), save = FALSE
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' getListMembersAPI("53645372")
+#' \donttest{
+#' # Requiere Playwright y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(list(TweetScraperR.data_dir = carpeta))
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     getListMembersAPI("53645372")
+#'   })
 #' }
-getListMembersAPI <- function(list_id, n_users = 100, dir = getwd(), save = FALSE) {
+#' }
+getListMembersAPI <- function(list_id, n_users = 100, dir = NULL, save = FALSE) {
+  if (save) .require_output_dir(dir)
   id <- .x_list_id(list_id)
-  cat("Recolectando miembros de la lista ", id, "...\n", sep = "")
+  message("Recolectando miembros de la lista ", id, "...\n")
   .collect_users(paste0("https://x.com/i/lists/", id, "/members"), "ListMembers",
                  n_users, dir, save, paste0("api_list_members_", id))
 }

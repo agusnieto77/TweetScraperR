@@ -1,4 +1,19 @@
-# TweetScraperR (development version)
+# TweetScraperR 0.9.1
+
+* Consultar un pool vacío ya no crea la carpeta ni una base de cuentas.
+  Para guardar sesiones sigue siendo necesario elegir una carpeta privada
+  con `options(TweetScraperR.data_dir = ruta)`.
+* El progreso de Playwright se puede silenciar con `suppressMessages()`
+  aunque esté activado.
+* Los ejemplos locales usan datos de prueba y carpetas temporales. Los
+  ejemplos que acceden a servicios externos requieren activación explícita.
+* Se actualizó la referencia a 'twscrape' en `DESCRIPTION`.
+
+# TweetScraperR 0.9.0
+
+* Los avisos se silencian con `suppressMessages()`. El progreso interactivo se activa con `options(TweetScraperR.progress = TRUE)`.
+* Para guardar resultados, indicá `dir` o, para descargas en SQLite, `db`. Para importar cuentas, configurá `TweetScraperR.data_dir`; para instalar la skill, indicá `path`.
+* El motor se instala fuera de R. Seguí `?checkPlaywrightEngine` y configurá `TweetScraperR.engine_dir` antes de recolectar.
 
 * Guardado incremental en SQLite con reanudación para las descargas largas
   ([getTweetsHistoricalAPI()], [getTweetsLiveAPI()], [getTweetsThreadsAPI()]).

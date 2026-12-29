@@ -1,17 +1,14 @@
 # TweetScraperR — referencia de funciones
 
 Firmas exactas de las funciones exportadas. Todas las funciones de
-recolección requieren el motor instalado (`installPlaywrightEngine()`) y una
+recolección requieren el motor instalado y una
 sesión importada (`importSessionX()`). Por defecto no escriben archivos;
 con `save = TRUE` guardan un `.rds` con el resultado en `dir`.
 
 ## Sesión y motor
 
-```r
-installPlaywrightEngine(npm = "npm")
-```
-Copia el motor Node/Playwright a la caché del usuario y corre `npm install`
-(descarga Chromium). Una vez por máquina. Devuelve invisible el código de npm.
+Seguí la instalación manual documentada en `?checkPlaywrightEngine`. Configurá
+`TweetScraperR.engine_dir` y `TweetScraperR.data_dir` antes de recolectar.
 
 ```r
 checkPlaywrightEngine()
@@ -60,12 +57,12 @@ Login automatizado. X suele bloquearlo; preferir `importSessionX()`.
 Todas devuelven el tibble de 31 columnas descrito en `SKILL.md`.
 
 ```r
-getUserTweetsAPI(username = "NASA", n_tweets = 40, dir = getwd(), save = FALSE)
+getUserTweetsAPI(username = "NASA", n_tweets = 40, dir = NULL, save = FALSE)
 ```
 Timeline de una cuenta (tweets originales).
 
 ```r
-getTweetsTimelinesAPI(usernames, n_tweets = 40, dir = getwd(), save = FALSE)
+getTweetsTimelinesAPI(usernames, n_tweets = 40, dir = NULL, save = FALSE)
 ```
 Varias cuentas en una sola sesión de navegador; `n_tweets` es por cuenta.
 Resultado combinado, deduplicado y ordenado por fecha descendente.
@@ -73,7 +70,7 @@ Resultado combinado, deduplicado y ordenado por fecha descendente.
 ```r
 getTweetsSearchAPI(search = "#RStats", n_tweets = 40,
                    product = c("Latest", "Top", "Media"),
-                   since = NULL, until = NULL, dir = getwd(), save = FALSE)
+                   since = NULL, until = NULL, dir = NULL, save = FALSE)
 ```
 Búsqueda con operadores de X. `since`/`until`: un día `"YYYY-MM-DD"` (ambos
 días inclusivos, en UTC) o una hora `"YYYY-MM-DD HH:MM:SS"` en UTC; también
@@ -82,7 +79,7 @@ aceptan `Date` y `POSIXct` (respeta su zona horaria). Siempre se traducen a
 
 ```r
 getTweetsHistoricalAPI(search, since = NULL, until = NULL, n_per_window = 900,
-                       db = NULL, dir = getwd(), save = FALSE)
+                       db = NULL, dir = NULL, save = FALSE)
 ```
 Descarga completa de un período: trocea en ventanas `since_time:`/`until_time:`
 y, si una se satura, continúa desde la frontera o la subdivide. Usar en lugar de
@@ -92,7 +89,7 @@ Destacados en ventanas de 3 h, que da una muestra (≈10× Latest), no el total.
 `since` es obligatorio al empezar; `until = NULL` es "ahora".
 
 ```r
-getTweetsThreadsAPI(tweets = NULL, n_per_window = 900, db = NULL, dir = getwd(), save = FALSE)
+getTweetsThreadsAPI(tweets = NULL, n_per_window = 900, db = NULL, dir = NULL, save = FALSE)
 ```
 Crawler de conversaciones: para cada tweet de entrada (tibble de cualquier
 `*API()` o vector de `conversation_id`) trae el árbol completo de respuestas con
@@ -101,7 +98,7 @@ retweets en el original. El árbol se reconstruye con `respuesta_a_id`.
 
 ```r
 getTweetsLiveAPI(search = "#RStats", interval = 300, duration = 3600,
-                 n_tweets = 100, max_tweets = Inf, db = NULL, dir = getwd(), save = FALSE)
+                 n_tweets = 100, max_tweets = Inf, db = NULL, dir = NULL, save = FALSE)
 ```
 Captura en vivo: repite la búsqueda "Latest" cada `interval` segundos (mínimo
 60) durante `duration`, trayendo solo tweets nuevos (`since_id`). Esc / Ctrl+C
@@ -115,23 +112,23 @@ se pide lo pendiente. `readTweetsDB(db)` lee una base sin descargar nada. Para
 descargas grandes, recomendar siempre `save = TRUE`.
 
 ```r
-getTweetsRepliesAPI(url, n_tweets = 40, dir = getwd(), save = FALSE)
+getTweetsRepliesAPI(url, n_tweets = 40, dir = NULL, save = FALSE)
 ```
 Tweet original más sus respuestas (hilo de conversación).
 
 ```r
-getTweetsDataAPI(urls_tweets, dir = getwd(), save = FALSE)
+getTweetsDataAPI(urls_tweets, dir = NULL, save = FALSE)
 ```
 Datos de uno o más tweets a partir de sus URLs.
 
 ```r
-getUserMediaAPI(username = "NASA", n_tweets = 40, dir = getwd(), save = FALSE)
+getUserMediaAPI(username = "NASA", n_tweets = 40, dir = NULL, save = FALSE)
 ```
 Tweets con fotos/videos de una cuenta. Para videos, `media` trae el mp4 de
 mayor bitrate.
 
 ```r
-getListTweetsAPI(list_id, n_tweets = 40, dir = getwd(), save = FALSE)
+getListTweetsAPI(list_id, n_tweets = 40, dir = NULL, save = FALSE)
 ```
 Tweets recientes de una Lista de X. `list_id`: id numérico o URL
 `https://x.com/i/lists/<id>`.
@@ -144,16 +141,16 @@ Devuelven una fila por cuenta (18 columnas): `user`, `nombre`, `user_id`,
 `fecha_creacion`, `url`, `tweets_media`, `protegida`, `tipo_verificacion`.
 
 ```r
-getUsersDataAPI(usernames, dir = getwd(), save = FALSE)
-getUsersSearchAPI(search, n_users = 40, dir = getwd(), save = FALSE)
-getUserFollowersAPI(username, n_users = 100, dir = getwd(), save = FALSE)
-getUserFollowingAPI(username, n_users = 100, dir = getwd(), save = FALSE)
-getTweetsRetweetsAPI(url, n_users = 100, dir = getwd(), save = FALSE)
-getListMembersAPI(list_id, n_users = 100, dir = getwd(), save = FALSE)
+getUsersDataAPI(usernames, dir = NULL, save = FALSE)
+getUsersSearchAPI(search, n_users = 40, dir = NULL, save = FALSE)
+getUserFollowersAPI(username, n_users = 100, dir = NULL, save = FALSE)
+getUserFollowingAPI(username, n_users = 100, dir = NULL, save = FALSE)
+getTweetsRetweetsAPI(url, n_users = 100, dir = NULL, save = FALSE)
+getListMembersAPI(list_id, n_users = 100, dir = NULL, save = FALSE)
 ```
 
 ```r
-getUsersAboutAPI(usernames, dir = getwd(), save = FALSE)
+getUsersAboutAPI(usernames, dir = NULL, save = FALSE)
 ```
 Ficha "Acerca de esta cuenta": `pais_cuenta`, `ubicacion_precisa`,
 `cambios_usuario`, `ultimo_cambio_usuario`, `afiliada_a`, `origen_cuenta`,
@@ -192,7 +189,7 @@ Agrega la columna `hashtags` (vector por tweet) extraída de `texto`/`tweet`.
 
 ```r
 getTweetsSentiments(tweets, api_key = Sys.getenv("OPENAI_API_KEY"),
-                    model = "gpt-4o-mini", dir = getwd(), save = FALSE)
+                    model = "gpt-4o-mini", dir = NULL, save = FALSE)
 ```
 `tweets` es un vector de textos (p. ej. `df$texto`). Devuelve tono,
 sentimiento, odio, direccionamiento, llamado a la acción y explicación.
@@ -201,7 +198,7 @@ Envía los textos a OpenAI.
 ```r
 getTweetsImagesAnalysis(img_sources, modelo = "gpt-4o-mini",
                         api_key = Sys.getenv("OPENAI_API_KEY"),
-                        dir = getwd(), save = FALSE)
+                        dir = NULL, save = FALSE)
 ```
 `img_sources`: URLs o rutas locales de imágenes (no videos). Devuelve
 clasificación, texto en la imagen, descripción, palabras clave y banderas de
@@ -223,8 +220,7 @@ viene estructurada.
 ## Skill para agentes
 
 ```r
-installAgentSkill(agent = "posit", scope = c("user", "project"),
-                  path = NULL, overwrite = FALSE)
+installAgentSkill(path, overwrite = FALSE)
 ```
 Instala esta skill para Posit Assistant (`"posit"`), clientes del estándar
 Agent Skills (`"agents"`) o Claude Code (`"claude"`).

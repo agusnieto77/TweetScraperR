@@ -47,8 +47,14 @@ sesion repetidos. La via recomendada es \code{\link[=importSessionX]{importSessi
 sesion de tu navegador habitual.
 }
 \examples{
-\dontrun{
-loginX(xuser = "mi_usuario", xpass = Sys.getenv("TWITTER_PASS"),
-       headless = FALSE)
+\donttest{
+if (interactive() && requireNamespace("withr", quietly = TRUE) &&
+    Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("TWITTER_USER")) && nzchar(Sys.getenv("TWITTER_PASS"))) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    loginX(headless = FALSE)
+  })
+}
 }
 }

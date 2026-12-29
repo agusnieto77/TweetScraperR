@@ -30,7 +30,10 @@ navegador distinto (o en una ventana de incognito aparte) y cerra la
 ventana \strong{sin cerrar sesion}: cerrar sesion invalida el \code{auth_token}.
 }
 \examples{
-\dontrun{
-setupAccountsX()
+if (interactive() && requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    setupAccountsX(validate = FALSE)
+  })
 }
 }

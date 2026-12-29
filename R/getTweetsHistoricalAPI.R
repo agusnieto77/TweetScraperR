@@ -172,10 +172,9 @@
 #' @noRd
 .search_canary <- function() {
   tw <- tryCatch({
-    utils::capture.output(r <- suppressMessages(
+    suppressMessages(
       getTweetsSearchAPI("lang:en", n_tweets = 20, product = "Latest", save = FALSE)
-    ))
-    r
+    )
   }, error = function(e) NULL)
   NROW(tw) > 0
 }
@@ -202,7 +201,7 @@
   if (is.null(stats$consultas)) stats$consultas <- 0L
   if (is.null(stats$saturadas)) stats$saturadas <- 0L
   stats$ok <- TRUE
-  say <- function(...) if (verbose) cat(..., sep = "")
+  say <- function(...) if (verbose) message(..., appendLF = FALSE)
 
   fetch <- function(a, b, freq, product = "Latest") {
     tw <- NULL
@@ -221,10 +220,7 @@
                   sprintf("%.0f", ceiling(as.numeric(b)) + intento - 1))
       tw <- tryCatch(
         withCallingHandlers({
-          utils::capture.output(
-            r <- getTweetsSearchAPI(q, n_tweets = n_per_window, product = product, save = FALSE)
-          )
-          r
+          suppressMessages(getTweetsSearchAPI(q, n_tweets = n_per_window, product = product, save = FALSE))
         }, tsr_partial_harvest = function(w) {
           parcial <<- TRUE
           message("Consulta incompleta (", format(a, "%Y-%m-%d %H:%M"), ", intento ", de, "): ",
@@ -358,7 +354,7 @@
 #' @param db Ruta a una base `.sqlite`. Si no existe se crea; si existe, se
 #'   reanuda la descarga guardada en ella. Por defecto NULL.
 #' @param dir Directorio donde se crea la base cuando `save = TRUE` y no se
-#'   pasa `db`. Por defecto el de trabajo.
+#'   pasa `db`. Obligatorio para guardar.
 #' @param save Logico. Si TRUE y no se pasa `db`, crea una base nueva
 #'   `api_historical_<consulta>_<fecha>.sqlite` en `dir`. Por defecto FALSE:
 #'   se usa una base temporal que se borra al terminar.
@@ -369,15 +365,26 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' importSessionX(auth_token = "...", ct0 = "...")
-#' tw <- getTweetsHistoricalAPI("milei", since = "2026-10-20", until = "2026-10-21",
-#'                              save = TRUE)
-#' # Si se corto: reanudar con la base que creo
-#' tw <- getTweetsHistoricalAPI("milei", db = "api_historical_milei_2026_10_21_22_43_04.sqlite")
+#' \donttest{
+#' # Requiere el motor configurado y las cookies de una sesión propia de X.
+#' if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+#'     nzchar(Sys.getenv("X_COOKIES")) &&
+#'     requireNamespace("withr", quietly = TRUE)) {
+#'   local({
+#'     carpeta <- withr::local_tempdir()
+#'     withr::local_options(TweetScraperR.data_dir = carpeta)
+#'     importSessionX(cookies = Sys.getenv("X_COOKIES"))
+#'     db <- file.path(carpeta, "historico.sqlite")
+#'     tw <- getTweetsHistoricalAPI("#RStats", since = "2026-10-20",
+#'                                  until = "2026-10-21", db = db)
+#'     # Para reanudar, usá la misma base.
+#'     tw <- getTweetsHistoricalAPI("#RStats", db = db)
+#'   })
+#' }
 #' }
 getTweetsHistoricalAPI <- function(search, since = NULL, until = NULL, n_per_window = 900,
-                                   db = NULL, dir = getwd(), save = FALSE) {
+                                   db = NULL, dir = NULL, save = FALSE) {
+  if (is.null(db) && save) .require_output_dir(dir)
   if (!is.numeric(n_per_window) || length(n_per_window) != 1L || is.na(n_per_window) ||
       n_per_window < 100) {
     stop("`n_per_window` debe ser un numero >= 100.", call. = FALSE)
@@ -405,7 +412,7 @@ getTweetsHistoricalAPI <- function(search, since = NULL, until = NULL, n_per_win
     a0 <- .epoch_time(meta$a0)
     b0 <- .epoch_time(meta$b0)
     cutoff <- .epoch_time(meta$cutoff)
-    cat("Reanudando descarga guardada en ", where$path, "\n", sep = "")
+    message("Reanudando descarga guardada en ", where$path)
   } else {
     if (is.null(bounds$a0)) stop("Hace falta `since` para empezar una descarga.", call. = FALSE)
     a0 <- bounds$a0
@@ -430,23 +437,23 @@ getTweetsHistoricalAPI <- function(search, since = NULL, until = NULL, n_per_win
     message("Aviso: ", viejas, " ventanas pendientes ya quedaron fuera de los ultimos ",
             .HIST_DENSE_DAYS, " dias: vendran incompletas.")
   }
-  cat("Busqueda historica de: ", search, " (", format(a0, "%Y-%m-%d %H:%M"), " a ",
-      format(b0, "%Y-%m-%d %H:%M"), " UTC, ", nrow(windows), " ventanas pendientes)\n", sep = "")
+  message("Busqueda historica de: ", search, " (", format(a0, "%Y-%m-%d %H:%M"), " a ",
+      format(b0, "%Y-%m-%d %H:%M"), " UTC, ", nrow(windows), " ventanas pendientes)")
 
   stats <- new.env()
   tryCatch(.hist_run(search, windows, n_per_window, con, stats = stats),
-           interrupt = function(e) cat("Descarga interrumpida.\n"),
+           interrupt = function(e) message("Descarga interrumpida."),
            tsr_search_throttled = function(e) message(conditionMessage(e)))
   pendientes <- nrow(.store_plan_pending(con, "hist|"))
 
   tweets <- .store_read(con, a0, b0)
-  cat("Descarga terminada: ", nrow(tweets), " tweets en ", .or_null(stats$consultas, 0L), " consultas (",
-      .or_null(stats$saturadas, 0L), " ventanas saturadas).\n", sep = "")
+  message("Descarga terminada: ", nrow(tweets), " tweets en ", .or_null(stats$consultas, 0L), " consultas (",
+      .or_null(stats$saturadas, 0L), " ventanas saturadas).")
   if (pendientes) {
     message(pendientes, " ventanas quedaron pendientes (cortadas, fallidas o incompletas). ",
             if (where$temp) "Para poder reanudar, usa `save = TRUE` o `db`." else
               paste0("Reanuda con getTweetsHistoricalAPI(\"", search, "\", db = \"", where$path, "\")."))
   }
-  if (!where$temp) cat("Guardado en ", where$path, "\n", sep = "")
+  if (!where$temp) message("Guardado en ", where$path)
   tweets
 }

@@ -4,7 +4,7 @@
 \alias{getTweetsRepliesAPI}
 \title{Get Tweet Replies / Thread via the X API (experimental)}
 \usage{
-getTweetsRepliesAPI(url, n_tweets = 40, dir = getwd(), save = FALSE)
+getTweetsRepliesAPI(url, n_tweets = 40, dir = NULL, save = FALSE)
 }
 \arguments{
 \item{url}{URL del tweet del cual obtener las respuestas.}
@@ -12,7 +12,7 @@ getTweetsRepliesAPI(url, n_tweets = 40, dir = getwd(), save = FALSE)
 \item{n_tweets}{Numero maximo de tweets (tweet + respuestas) a recuperar.
 Por defecto 40.}
 
-\item{dir}{Directorio de destino del RDS. Por defecto el de trabajo.}
+\item{dir}{Directorio de destino del RDS. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda el resultado en un RDS dentro de \code{dir}.
 Por defecto FALSE: no se escribe ningun archivo.}
@@ -29,8 +29,17 @@ Recupera el tweet y sus respuestas (hilo de conversacion) consultando la
 una sesion importada con \code{\link[=importSessionX]{importSessionX()}}.
 }
 \examples{
-\dontrun{
-importSessionX(auth_token = "...", ct0 = "...")
-getTweetsRepliesAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_tweets = 100)
+\donttest{
+# Requiere Playwright y las cookies de una sesión propia de X.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("X_COOKIES")) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  local({
+    carpeta <- withr::local_tempdir()
+    withr::local_options(list(TweetScraperR.data_dir = carpeta))
+    importSessionX(cookies = Sys.getenv("X_COOKIES"))
+    getTweetsRepliesAPI("https://x.com/sanchezcastejon/status/2111426246517072370", n_tweets = 100)
+  })
+}
 }
 }

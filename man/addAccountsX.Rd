@@ -19,9 +19,13 @@ Invisiblemente, los nombres de las cuentas agregadas.
 Agregar varias cuentas al pool de una vez
 }
 \examples{
-\dontrun{
-# cuentas.csv: account,auth_token,ct0,proxy
-addAccountsX("cuentas.csv")
-accountsX()
+if (requireNamespace("withr", quietly = TRUE)) {
+  local({
+    withr::local_options(TweetScraperR.data_dir = withr::local_tempdir())
+    cuentas <- data.frame(account = c("a", "b"), auth_token = c("abc", "def"),
+                          ct0 = c("123", "456"))
+    addAccountsX(cuentas)
+    accountsX()
+  })
 }
 }

@@ -26,16 +26,15 @@ entre el 2026-10-18 y el 2026-10-20.
 
 ## 1. Instalar el motor (una vez por máquina)
 
-El motor de recolección corre sobre **Node.js (>= 18) + Playwright**. No se
-instala junto con el paquete: lo descargás vos, una sola vez, en un caché
-persistente del usuario (`tools::R_user_dir("TweetScraperR", "cache")`, que
-sobrevive a reinstalaciones del paquete):
+El motor requiere **Node.js (>= 18) y Playwright**. Seguí los pasos manuales de
+`?checkPlaywrightEngine` antes de recolectar. El paquete no instala software.
+Usamos una carpeta temporal para las cuentas de este ejemplo; para conservarlas
+entre sesiones, elegí una carpeta privada persistente.
 
 ```{r}
 library(TweetScraperR)
-
-# Instala el motor de Node.js/Playwright (una sola vez por máquina).
-installPlaywrightEngine()
+withr::local_options(TweetScraperR.engine_dir = ruta_del_motor,
+                     TweetScraperR.data_dir = withr::local_tempdir())
 
 # Verifica que el motor quedó operativo.
 checkPlaywrightEngine()
@@ -111,7 +110,7 @@ setProxyX("cuenta2", "http://usuario:clave@host:puerto")
 setProxyX("cuenta2", NULL)   # quitarlo
 
 # Global, para las cuentas sin proxy propio
-options(TweetScraperR.proxy = "http://usuario:clave@host:puerto")
+withr::local_options(TweetScraperR.proxy = "http://usuario:clave@host:puerto")
 # o TWEETSCRAPERR_PROXY=... en ~/.Renviron
 ```
 
@@ -123,7 +122,6 @@ options(TweetScraperR.proxy = "http://usuario:clave@host:puerto")
 tl <- getUserTweetsAPI("NASA", n_tweets = 10)
 #> Recolectando timeline de @NASA...
 #> Tweets únicos recolectados: 10
-#> Datos procesados y guardados.
 ```
 
 Cada función de tweets devuelve el mismo `tibble` de **31 columnas** (salida
@@ -179,7 +177,6 @@ combinado <- getTweetsTimelinesAPI(
 #>   @sanchezcastejon: 40 tweets
 #>   @agusnieto77: 40 tweets
 #> Total combinado: 80 tweets de 2 cuentas.
-#> Datos procesados y guardados.
 ```
 
 ### 3.3 Búsqueda (`Latest` / `Top` / `Media`) con rango de fechas
@@ -195,7 +192,6 @@ operadores con ejemplos verificados, incluidas las franjas horarias
 top <- getTweetsSearchAPI("Milei", n_tweets = 10, product = "Top")
 #> Buscando: Milei (Top)
 #> Tweets únicos recolectados: 10
-#> Datos procesados y guardados.
 #> # A tibble: 10 × 31
 #>   user           fecha               megustas retweets
 #>   <chr>          <dttm>                 <int>    <int>
@@ -239,7 +235,6 @@ hilo <- getTweetsRepliesAPI(
 )
 #> Recolectando respuestas de: https://x.com/sanchezcastejon/status/2111426246517072370
 #> Tweets únicos recolectados: 8
-#> Datos procesados y guardados.
 #> # A tibble: 8 × 31 (primeras 3 filas)
 #>   user             fecha               texto
 #>   <chr>            <dttm>              <chr>
@@ -257,7 +252,6 @@ datos <- getTweetsDataAPI(c(
   "https://x.com/sanchezcastejon/status/2111426246517072370"
 ))
 #> Procesado: https://x.com/sanchezcastejon/status/2111426246517072370
-#> Datos procesados y guardados.
 ```
 
 ### 3.6 Media (fotos/videos) de unx usuarix
@@ -266,7 +260,6 @@ datos <- getTweetsDataAPI(c(
 media <- getUserMediaAPI("sanchezcastejon", n_tweets = 15)
 #> Recolectando media de @sanchezcastejon...
 #> Tweets de media recolectados: 15
-#> Datos procesados y guardados.
 ```
 
 Las columnas `media` (URLs) y `media_tipo` (`"photo"` / `"video"`) describen
@@ -287,7 +280,6 @@ retweeters <- getTweetsRetweetsAPI(
 
 ```{r}
 perfiles <- getUsersDataAPI("NASA")
-#> Datos procesados y guardados.
 #> # A tibble: 1 × 18
 #>   user  nombre user_id  descripcion        seguidores siguiendo tweets favoritos
 #>   <chr> <chr>  <chr>    <chr>                   <int>     <int>  <int>     <int>
@@ -336,9 +328,11 @@ cuentas[, c("user", "seguidores")]
 #>  3 @RStatsJobs          3956
 ```
 
-Por defecto las funciones no escriben archivos (`save = FALSE`). Con
-`save = TRUE` guardan un `.rds` con marca de tiempo en `dir` (por defecto, el
-directorio de trabajo).
+Por defecto, los resultados quedan en memoria. Para guardar un RDS, usá
+`save = TRUE` con un directorio explícito, por ejemplo `dir = tempdir()`.
+Las descargas históricas, en vivo y de hilos guardan una base SQLite en
+lugar de un RDS. También podés elegir el archivo con `db` y volver a abrirlo
+con `readTweetsDB()` sin conectarte a X.
 
 ## 4. Visualización y análisis
 

@@ -8,7 +8,7 @@ getTweetsImagesAnalysis(
   img_sources,
   modelo = "gpt-4o-mini",
   api_key = Sys.getenv("OPENAI_API_KEY"),
-  dir = getwd(),
+  dir = NULL,
   save = FALSE
 )
 }
@@ -21,7 +21,7 @@ getTweetsImagesAnalysis(
 Por defecto es \code{Sys.getenv("OPENAI_API_KEY")}.}
 
 \item{dir}{Una cadena de caracteres que especifica el directorio donde se
-guardan los resultados cuando \code{save = TRUE}. Por defecto es \code{getwd()}.}
+guardan los resultados cuando \code{save = TRUE}. Obligatorio para guardar.}
 
 \item{save}{Logico. Si TRUE guarda los resultados (totales y parciales) en
 archivos RDS dentro de \code{dir}. Por defecto FALSE: no se escribe ningun archivo.}
@@ -79,14 +79,13 @@ Tenga en cuenta que las imágenes analizadas (sus URLs o su contenido codificado
 en base64) se transmiten a la API de OpenAI (un servicio de terceros).
 }
 \examples{
-\dontrun{
-# Ejemplo de uso con un vector de URLs de imágenes
-urls <- c("https://ejemplo.com/imagen1.jpg", "https://ejemplo.com/imagen2.jpg")
-resultados <- getTweetsImagesAnalysis(urls)
-
-# Ejemplo de uso con rutas de archivos locales
-archivos_locales <- c("./imagen1.jpg", "./imagen2.png")
-resultados_locales <- getTweetsImagesAnalysis(archivos_locales)
+\donttest{
+# Este ejemplo envía una imagen a OpenAI y puede generar un cargo.
+if (Sys.getenv("TWEETSCRAPERR_EXAMPLES") == "true" &&
+    nzchar(Sys.getenv("OPENAI_API_KEY"))) {
+  imagen <- "https://www.r-project.org/logo/Rlogo.png"
+  resultados <- getTweetsImagesAnalysis(imagen)
+}
 }
 
 }

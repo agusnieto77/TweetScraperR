@@ -32,7 +32,7 @@ Referencia completa de argumentos y columnas: `references/functions.md`
    persona pueda reproducirlo.
 4. **Guardado**: por defecto las funciones de recolección no escriben archivos
    (`save = FALSE`). Si la persona quiere conservar datos, usá `save = TRUE`
-   (guarda un `.rds` en `dir`, por defecto el directorio de trabajo) y decí
+   (guarda un `.rds` en `dir`, elegido por la persona) y decí
    dónde quedó el archivo.
 5. **Asigná siempre el resultado** a un objeto con nombre descriptivo
    (`tw_nasa`, `seg_rstats`) y mostrá un resumen corto
@@ -61,10 +61,7 @@ library(TweetScraperR)
 checkPlaywrightEngine()      # ¿motor Node/Playwright instalado y operativo?
 ```
 
-- Error "falta node_modules" o "No se encontró Node.js" → instalar Node.js
-  (>= 18) desde https://nodejs.org y luego `installPlaywrightEngine()`.
-- El motor queda en una caché persistente del usuario: sobrevive a las
-  reinstalaciones del paquete.
+- Seguí la instalación manual de `?checkPlaywrightEngine`. Indicá la carpeta del motor en `TweetScraperR.engine_dir` y una carpeta privada para las sesiones en `TweetScraperR.data_dir`.
 
 ### Sesión de X (obligatoria para recolectar)
 
@@ -114,9 +111,9 @@ Chromium no admite SOCKS5 con usuario y clave.
 | Tweets de una cuenta | `getUserTweetsAPI(username, n_tweets = 40)` |
 | Timeline combinado de varias cuentas | `getTweetsTimelinesAPI(usernames, n_tweets = 40)` (n por cuenta) |
 | Buscar por palabra, hashtag, cuenta, idioma o fechas | `getTweetsSearchAPI(search, n_tweets = 40, product = "Latest", since, until)` |
-| Seguir una búsqueda en vivo (tweets nuevos a medida que se publican) | `getTweetsLiveAPI(search, interval = 300, duration = 3600, save = TRUE)` |
-| Descargar *todos* los tweets de una búsqueda en un período (miles de tweets) | `getTweetsHistoricalAPI(search, since, until, save = TRUE)` (X solo tiene completos los últimos ~7 días) |
-| Todas las respuestas (y respuestas a respuestas) de tweets ya descargados | `getTweetsThreadsAPI(tweets, save = TRUE)` (árbol completo vía `conversation_id:`) |
+| Seguir una búsqueda en vivo (tweets nuevos a medida que se publican) | `getTweetsLiveAPI(search, interval = 300, duration = 3600, dir = destino, save = TRUE)` |
+| Descargar *todos* los tweets de una búsqueda en un período (miles de tweets) | `getTweetsHistoricalAPI(search, since, until, dir = destino, save = TRUE)` (X solo tiene completos los últimos ~7 días) |
+| Todas las respuestas (y respuestas a respuestas) de tweets ya descargados | `getTweetsThreadsAPI(tweets, dir = destino, save = TRUE)` (árbol completo vía `conversation_id:`) |
 | Reanudar una descarga larga cortada (histórica, en vivo o crawler) | La misma llamada con `db = "<ruta>.sqlite"` (la base que creó `save = TRUE`) |
 | Leer lo guardado en una base sin descargar | `readTweetsDB("<ruta>.sqlite")` |
 | Respuestas / hilo de un tweet | `getTweetsRepliesAPI(url, n_tweets = 40)` |
@@ -237,7 +234,7 @@ dplyr::arrange(seg, dplyr::desc(seguidores))
 | "Cuenta ... desactivada: ..." (mensaje) | X rechazó esa sesión; se sigue con otra cuenta del pool. Reimportarla con cookies frescas o `reactivateAccountX()`. |
 | "Todas las cuentas están en pausa para ..." | Se agotó el cupo de X en todas las cuentas; el resultado es parcial. Esperar a la hora indicada o sumar cuentas. |
 | "Respuesta no-JSON del motor salteada" | X cortó a mitad de camino; el resultado es parcial. |
-| "El motor Node/Playwright no está instalado" | `installPlaywrightEngine()`. |
+| "El motor Node/Playwright no está instalado" | Consultar `?checkPlaywrightEngine`. |
 | "No se encontró Node.js" | Instalar Node.js >= 18 o `options(TweetScraperR.node = "ruta/a/node")`. |
 | "salida no-JSON del motor" con `stderr` | Mostrar el `stderr` a la persona; suele ser Chromium faltante → reinstalar el motor. |
 | "Se requiere una clave de API de OpenAI" | Definir `OPENAI_API_KEY` en `~/.Renviron`. |
